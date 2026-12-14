@@ -1,0 +1,330 @@
+---
+title: "Spot the AI's mistake"
+subtitle: "After class: find the statistical mistake in each AI reply"
+engine: knitr
+# The examples come from content/ai_mistakes.yml (edit them there, then
+# re-render). Each shows a student's request and an AI reply with one planted
+# mistake; the student writes what's wrong, their answer is saved anonymously
+# (/activity/save in api/plumber.R), and then the page shows the mistake and
+# the model answer. No AI is used for these. The last section, "Try a vague
+# prompt", sends prompts to a deliberately uninformed assistant (mode "plain"
+# in api/plumber.R) to show what it has to guess.
+---
+
+```{=html}
+<style>
+  .mistake-item { border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .5rem;
+                  padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  .mistake-item > h2, #try-a-vague-prompt > h2 { margin-top: 0; border-bottom: none; }
+  .mistake-label { font-size: .85rem; font-weight: 600; color: var(--bs-secondary-color, #6c757d);
+                   margin: .75rem 0 .25rem; }
+  .mistake-prompt { background: rgba(13, 110, 253, .06); border-radius: .5rem; padding: .5rem 1rem; }
+  .mistake-reply { background: rgba(0, 0, 0, .03); border-radius: .5rem; padding: .5rem 1rem; }
+  .mistake-prompt > :last-child, .mistake-reply > :last-child { margin-bottom: 0; }
+  .mistake-answer { display: none; border-left: 4px solid var(--bs-success, #198754);
+                    padding: .25rem 1rem; margin-top: 1rem; background: rgba(25, 135, 84, .05); }
+  .mistake-item.done .mistake-answer, .vague-step.done .mistake-answer { display: block; }
+  .mistake-slides { font-size: .9rem; color: var(--bs-secondary-color, #6c757d); }
+  .activity-step { margin-top: 1rem; }
+  .activity-step h3 { font-size: 1rem; font-weight: 600; margin: 0 0 .4rem; }
+  .activity-status { font-size: .9rem; color: var(--bs-secondary-color, #6c757d); }
+  .activity-status.error { color: var(--bs-danger, #dc3545); }
+  .plain-reply { white-space: pre-wrap; font-family: var(--bs-font-monospace, monospace); font-size: .85rem;
+                 background: rgba(0, 0, 0, .03); border-radius: .5rem; padding: .75rem 1rem; }
+  #mistakes-progress { font-weight: 600; }
+</style>
+```
+
+Do this after the lesson. Each example shows a request a student made and a
+reply from an AI assistant. The reply sounds confident and is mostly right,
+but it contains **one statistical mistake** of the kind the slides warn about.
+Your job is to find it.
+
+**The examples refer to the results and figures in the slides**, so have
+either deck open while you work ([theory and practice](slides/regression-theory-and-practice.pdf){target="_blank"}
+or [in practice](slides/regression-in-practice.pdf){target="_blank"}).
+Each explanation links to the slides that cover it, and says which of the
+four kinds of mistake in [Working with an LLM](working_with_llm.qmd){target="_blank"}
+it is. None are code mistakes: R catches those for you.
+
+For each example, write what's wrong and why, then click **Save and see the
+answer** to compare with the explanation. Use the slides if you like. There's
+no grade. Your answers are saved anonymously (no names or usernames) to help
+improve the module and to show your instructor which mistakes are hard to
+spot. Your answers are also kept in this browser.
+
+[0 of 8 done]{#mistakes-progress}
+
+```{r}
+#| echo: false
+#| results: asis
+source("_activity.R")
+items <- yaml::read_yaml("content/ai_mistakes.yml")
+for (i in seq_along(items)) {
+  item <- items[[i]]
+  cat(sprintf('\n::: {.mistake-item data-id="%s"}\n\n', item$id))
+  # Numbered only: the titles in the YAML file would hint at the mistake, so
+  # they aren't shown on the page
+  cat(sprintf("## Example %d {#example-%d}\n\n", i, i))
+  cat('::: {.mistake-label}\nThe student asked:\n:::\n\n')
+  cat("::: {.mistake-prompt}\n", escape_dollars(item$student_prompt), "\n:::\n\n", sep = "")
+  cat('::: {.mistake-label}\nThe AI replied:\n:::\n\n')
+  cat("::: {.mistake-reply}\n", escape_dollars(item$ai_reply), "\n:::\n\n", sep = "")
+  # The kind of mistake (see working_with_llm.qmd), shown with the answer
+  cat("::: {.mistake-answer}\n**Kind of mistake:** ", item$kind,
+      ". [See the four kinds.](working_with_llm.qmd#four-kinds-of-mistakes-from-easiest-to-hardest-to-catch){target=\"_blank\"}\n\n",
+      "**The mistake.** ", escape_dollars(item$the_mistake), "\n\n",
+      "**Why it matters, and the correct reading.** ", escape_dollars(item$model_answer), "\n\n",
+      "::: {.mistake-slides}\nSlides: ", slide_links(item$slides), ".\n:::\n:::\n\n", sep = "")
+  cat(":::\n")
+}
+```
+
+## Try a vague prompt {#try-a-vague-prompt}
+
+How much an AI gets right depends a lot on your prompt. Here you'll see what
+a **general AI assistant**, one that knows nothing about this course, the
+data or the page (unlike the chats in the lessons), does with a vague
+request. It's the vague prompt from the slides (slide
+[18](slides/regression-theory-and-practice.pdf#page=19){target="_blank"} of
+the theory and practice deck, slide
+[12](slides/regression-in-practice.pdf#page=13){target="_blank"} of the in
+practice deck). You can edit it before sending.
+
+```{=html}
+<div id="vague-exercise"></div>
+```
+
+::: {#vague-model .mistake-answer}
+**Decisions the vague prompt leaves to the AI.** Which data and which rows
+(everyone, or only employees with a wage?); the units (`HRLYEARN` is in cents
+and `TENURE` in months); what to adjust for (age, at least, and as
+`factor(AGE_12)`, not a number); whether to use the survey weights; what
+output to show so you can check it (the coefficient with a confidence
+interval, residual plots); and whether to describe the result as an effect or
+an association. A general assistant has to guess every one of these, and it
+can't see the data, so it may also guess column names or even describe results
+it hasn't computed.
+
+**The specific prompt from the slides** fixes those decisions (we've added
+"Use base R only", so the code matches the lesson's):
+
+> Using `dat` (LFS, September 2026), keep employees with a wage. Make
+> `wage = HRLYEARN/100` and `tenure = TENURE/12`. Estimate the association
+> between tenure and hourly wage, adjusting for `factor(AGE_12)`. Unweighted.
+> Show the R code, the tenure coefficient with a 95% confidence interval and
+> the residual plots. Describe it as an association, not an effect. Use base
+> R only.
+
+Then you still **verify**: does the answer match the plot, the units and
+common sense? Send it to the same assistant below to compare.
+:::
+
+```{=html}
+<script>
+(() => {
+  // The API (api/plumber.R), run by local_test.R
+  const API = "/api";
+  const STORE_KEY = "mistakes-v1";
+  const MIN_ANSWER_CHARS = 15;
+  const MAX_ANSWER_CHARS = 3000;
+  const VAGUE_PROMPT = "Does tenure affect wages? Run a regression on the LFS data.";
+  const SPECIFIC_PROMPT = "Using dat (LFS, September 2026), keep employees with a wage. Make wage = HRLYEARN/100 and tenure = TENURE/12. Estimate the association between tenure and hourly wage, adjusting for factor(AGE_12). Unweighted. Show the R code, the tenure coefficient with a 95% confidence interval and the residual plots. Describe it as an association, not an effect. Use base R only.";
+
+  // A random ID for this browser, shared with the warm-up page, so one
+  // student's answers can be grouped without knowing who they are
+  let sessionId = null;
+  try {
+    sessionId = localStorage.getItem("activity-session");
+    if (!sessionId) {
+      sessionId = crypto.randomUUID();
+      localStorage.setItem("activity-session", sessionId);
+    }
+  } catch (e) { sessionId = crypto.randomUUID(); }
+
+  let store = {};
+  try { store = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} };
+
+  // Small helpers that build elements; all text is set with textContent
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    Object.assign(node, props);
+    node.append(...children);
+    return node;
+  }
+  function textInput(value, onInput, disabled, rows = 4, placeholder = "") {
+    const area = el("textarea", { className: "form-control", rows, value: value || "", disabled,
+                                  maxLength: MAX_ANSWER_CHARS, placeholder });
+    area.addEventListener("input", () => onInput(area.value));
+    return area;
+  }
+  function status(text, isError = false) {
+    return el("div", { className: `activity-status${isError ? " error" : ""}`, textContent: text });
+  }
+  async function post(path, body) {
+    const resp = await fetch(API + path, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data.error || data.refusal) {
+      const ref = data.reference ? ` (Reference: ${data.reference})` : "";
+      throw new Error((data.error || "Something went wrong. Please try again.") + ref);
+    }
+    return data;
+  }
+
+  // ---- The examples
+  const items = [...document.querySelectorAll(".mistake-item")];
+  const progressEl = document.getElementById("mistakes-progress");
+  function updateProgress() {
+    const done = items.filter((it) => store[it.dataset.id]?.done).length;
+    progressEl.textContent = `${done} of ${items.length} done`;
+  }
+
+  items.forEach((itemEl) => {
+    const id = itemEl.dataset.id;
+    const state = store[id] || (store[id] = {});
+    const widget = el("div", { className: "activity-step" });
+    itemEl.insertBefore(widget, itemEl.querySelector(".mistake-answer"));
+    let busy = false;
+
+    function render(message = "", isError = false) {
+      itemEl.classList.toggle("done", !!state.done);
+      widget.replaceChildren(el("h3", { textContent: "What's wrong with this reply?" }),
+        textInput(state.answer, (v) => { state.answer = v; save(); }, state.done || busy, 4,
+                  "Name the mistake and explain why it's wrong."));
+      if (!state.done) {
+        const btn = el("button", { type: "button", className: "btn btn-primary mt-2", disabled: busy,
+                                   textContent: "Save and see the answer" });
+        btn.addEventListener("click", finish);
+        widget.append(btn);
+      }
+      if (message) widget.append(status(message, isError));
+      if (state.done && !itemEl.querySelector(".mistake-next")) {
+        const next = items[items.indexOf(itemEl) + 1];
+        itemEl.append(el("a", { className: "mistake-next btn btn-outline-primary btn-sm mt-3",
+          href: next ? `#${next.id}` : "#try-a-vague-prompt",
+          textContent: next ? "Next example" : "Next: try a vague prompt" }));
+      }
+    }
+
+    async function finish() {
+      if ((state.answer || "").trim().length < MIN_ANSWER_CHARS) {
+        return render("Write what you think is wrong first: a sentence or two is enough.", true);
+      }
+      busy = true; render("Saving…");
+      try {
+        await post("/activity/save", { activity: "mistakes", item_id: id, session_id: sessionId,
+                                       first_answer: state.answer });
+        state.done = true; save(); busy = false; render(); updateProgress();
+      } catch (e) {
+        busy = false; render(`Couldn't save your answer. ${e.message}`, true);
+      }
+    }
+    render();
+  });
+  updateProgress();
+
+  // ---- Try a vague prompt: the "plain" assistant, then the student's list of
+  // what it had to guess, then the specific prompt to compare
+  const vagueEl = document.getElementById("vague-exercise");
+  const modelEl = document.getElementById("vague-model");
+  const vState = store["vague-prompt"] || (store["vague-prompt"] = {});
+  if (vState.prompt === undefined) vState.prompt = VAGUE_PROMPT;
+  // A reply saved for an earlier version of the specific prompt is dropped, so
+  // the student can send the current one
+  if (vState.specificReply && vState.specificPrompt !== SPECIFIC_PROMPT) {
+    delete vState.specificReply;
+    save();
+  }
+  let vBusy = false;
+
+  async function askPlain(prompt) {
+    const data = await post("/ask", { mode: "plain", chat_id: sessionId.replace(/[^A-Za-z0-9-]/g, ""),
+                                      messages: [{ role: "user", content: prompt }] });
+    return data.text;
+  }
+
+  function renderVague(message = "", isError = false, where = 1) {
+    vagueEl.replaceChildren();
+    const msg = (n) => (message && where === n ? [status(message, isError)] : []);
+
+    // 1. Send the vague prompt
+    const step1 = el("div", { className: "activity-step" }, el("h3", { textContent: "1. Send the prompt" }),
+      textInput(vState.prompt, (v) => { vState.prompt = v; save(); }, !!vState.reply || vBusy, 2));
+    if (!vState.reply) {
+      const send = el("button", { type: "button", className: "btn btn-primary mt-2", disabled: vBusy,
+                                  textContent: "Send to a general assistant" });
+      send.addEventListener("click", sendVague);
+      step1.append(send, ...msg(1));
+      vagueEl.append(step1);
+      return;
+    }
+    step1.append(el("div", { className: "mistake-label", textContent: "The general assistant replied:" }),
+                 el("div", { className: "plain-reply", textContent: vState.reply }));
+    vagueEl.append(step1);
+
+    // 2. What did it have to guess?
+    const step2 = el("div", { className: "activity-step" },
+      el("h3", { textContent: "2. What did the assistant have to guess?" }),
+      el("p", { textContent: "List the decisions it made for you, or left out, that you would need to make yourself. Think about the data, the units, the model and the wording." }),
+      textInput(vState.answer, (v) => { vState.answer = v; save(); }, vState.done || vBusy, 4));
+    if (!vState.done) {
+      const btn = el("button", { type: "button", className: "btn btn-primary mt-2", disabled: vBusy,
+                                 textContent: "Save and compare" });
+      btn.addEventListener("click", saveVague);
+      step2.append(btn);
+    }
+    step2.append(...msg(2));
+    vagueEl.append(step2);
+    if (!vState.done) return;
+
+    // 3. The explanation (in the page, shown now) and the specific prompt
+    modelEl.style.display = "block";
+    const step3 = el("div", { className: "activity-step" }, el("h3", { textContent: "3. Compare with the specific prompt" }));
+    if (vState.specificReply) {
+      step3.append(el("div", { className: "mistake-label", textContent: "The general assistant replied to the specific prompt:" }),
+                   el("div", { className: "plain-reply", textContent: vState.specificReply }),
+                   el("p", { className: "mt-2", textContent: "Which decisions did the specific prompt settle? What would you still check before trusting either answer?" }));
+    } else {
+      const btn = el("button", { type: "button", className: "btn btn-outline-primary", disabled: vBusy,
+                                 textContent: "Send the specific prompt" });
+      btn.addEventListener("click", sendSpecific);
+      step3.append(btn);
+    }
+    step3.append(...msg(3));
+    modelEl.after(step3);
+    vagueEl._step3 = step3;
+  }
+  function rerender(...args) {
+    vagueEl._step3?.remove();
+    renderVague(...args);
+  }
+
+  async function sendVague() {
+    if (!(vState.prompt || "").trim()) return rerender("Type a prompt first.", true, 1);
+    vBusy = true; rerender("The assistant is replying…", false, 1);
+    try { vState.reply = await askPlain(vState.prompt.trim()); save(); vBusy = false; rerender(); }
+    catch (e) { vBusy = false; rerender(`Couldn't get a reply. ${e.message}`, true, 1); }
+  }
+  async function saveVague() {
+    if ((vState.answer || "").trim().length < MIN_ANSWER_CHARS) {
+      return rerender("List what it had to guess first.", true, 2);
+    }
+    vBusy = true; rerender("Saving…", false, 2);
+    try {
+      await post("/activity/save", { activity: "vague-prompt", item_id: "vague-prompt", session_id: sessionId,
+                                     first_answer: vState.answer, followup: vState.prompt });
+      vState.done = true; save(); vBusy = false; rerender();
+    } catch (e) { vBusy = false; rerender(`Couldn't save your answer. ${e.message}`, true, 2); }
+  }
+  async function sendSpecific() {
+    vBusy = true; rerender("The assistant is replying…", false, 3);
+    try { vState.specificReply = await askPlain(SPECIFIC_PROMPT); vState.specificPrompt = SPECIFIC_PROMPT; save(); vBusy = false; rerender(); }
+    catch (e) { vBusy = false; rerender(`Couldn't get a reply. ${e.message}`, true, 3); }
+  }
+  renderVague();
+})();
+</script>
+```

@@ -1,0 +1,289 @@
+---
+title: "Warm-up"
+subtitle: "Six questions to try before class, with feedback from an LLM"
+engine: knitr
+# The questions come from content/warmup.yml (edit them there, then
+# re-render). The page writes each question, its slides and its model answer
+# (hidden until the end); the script at the bottom adds the steps: answer,
+# feedback from Claude (/warmup/feedback in api/plumber.R), one optional
+# follow-up question, revise, then the model answer. Answers are saved
+# anonymously with /activity/save. The key points and misconceptions in the
+# YAML file are only sent to Claude by the API, never put on this page.
+---
+
+```{=html}
+<style>
+  .warmup-item { border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .5rem;
+                 padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  .warmup-item > h2 { margin-top: 0; border-bottom: none; }
+  .warmup-slides { font-size: .9rem; color: var(--bs-secondary-color, #6c757d); }
+  .warmup-model { display: none; border-left: 4px solid var(--bs-success, #198754);
+                  padding: .25rem 1rem; margin-top: 1rem; background: rgba(25, 135, 84, .05); }
+  .warmup-item.done .warmup-model { display: block; }
+  .warmup-step { margin-top: 1rem; }
+  .warmup-step h3 { font-size: 1rem; font-weight: 600; margin: 0 0 .4rem; }
+  .warmup-feedback { white-space: pre-wrap; background: rgba(13, 110, 253, .06);
+                     border-radius: .5rem; padding: .75rem 1rem; }
+  .warmup-feedback.from-you { background: rgba(0, 0, 0, .04); }
+  .warmup-confidence { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center;
+                       margin: .5rem 0; font-size: .9rem; }
+  .warmup-status { font-size: .9rem; color: var(--bs-secondary-color, #6c757d); }
+  .warmup-status.error { color: var(--bs-danger, #dc3545); }
+  #warmup-progress { font-weight: 600; }
+</style>
+```
+
+Try these questions after reading the slides and before class. They check the
+key ideas the lesson relies on, and some show why you need to understand them
+yourself rather than trust an AI's answer.
+
+**The questions refer to the results and figures in the slides**, so have
+either deck open while you answer ([theory and practice](slides/regression-theory-and-practice.pdf){target="_blank"}
+or [in practice](slides/regression-in-practice.pdf){target="_blank"}).
+Each question links to the slides that cover it. The
+[codebook](codebook.qmd){target="_blank"} says what each variable means.
+
+For each question:
+
+1. **Answer it yourself** first, and say how confident you are.
+2. **Get feedback from the LLM** (a genAI model). It points out what's right and what's missing,
+   and which slide to look at, but won't give you the answer.
+3. **Ask one follow-up question** if you like.
+4. **Revise your answer** and say how confident you are now.
+5. **Compare with the model answer.**
+
+There's no grade. Your answers are saved anonymously (no names or usernames)
+to help improve the module and to show your instructor which ideas the class
+finds hard. Please don't include personal information. Your answers are also
+kept in this browser, so you can come back to them.
+
+[0 of 6 done]{#warmup-progress}
+
+```{r}
+#| echo: false
+#| results: asis
+source("_activity.R")
+items <- yaml::read_yaml("content/warmup.yml")
+for (i in seq_along(items)) {
+  item <- items[[i]]
+  cat(sprintf('\n::: {.warmup-item data-id="%s"}\n\n', item$id))
+  cat(sprintf("## %d. %s {#q-%s}\n\n", i, item$title, item$id))
+  cat(escape_dollars(item$question), "\n\n")
+  cat("::: {.warmup-slides}\nSlides that cover this: ", slide_links(item$slides), ".\n:::\n\n", sep = "")
+  cat("::: {.warmup-model}\n**Model answer.** ", escape_dollars(item$model_answer), "\n:::\n\n", sep = "")
+  cat(":::\n")
+}
+```
+
+```{=html}
+<script>
+(() => {
+  // The API (api/plumber.R), run by local_test.R
+  const API = "/api";
+  const STORE_KEY = "warmup-v1";
+  const MIN_ANSWER_CHARS = 15;
+  const MAX_ANSWER_CHARS = 3000;
+  const CONFIDENCE = ["Guessing", "Not sure", "Somewhat sure", "Fairly sure", "Sure"];
+
+  // A random ID for this browser, so one student's answers can be grouped
+  // without knowing who they are. Shared by the activities.
+  let sessionId = null;
+  try {
+    sessionId = localStorage.getItem("activity-session");
+    if (!sessionId) {
+      sessionId = crypto.randomUUID();
+      localStorage.setItem("activity-session", sessionId);
+    }
+  } catch (e) { sessionId = crypto.randomUUID(); }
+
+  // Each question's state: {answer, conf1, feedback, followup, reply, revised, conf2, done}
+  let store = {};
+  try { store = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} };
+
+  const items = [...document.querySelectorAll(".warmup-item")];
+  const progressEl = document.getElementById("warmup-progress");
+  function updateProgress() {
+    const done = items.filter((el) => store[el.dataset.id]?.done).length;
+    progressEl.textContent = `${done} of ${items.length} done`;
+  }
+
+  // Small helpers that build elements; all text is set with textContent
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    Object.assign(node, props);
+    node.append(...children);
+    return node;
+  }
+  function confidenceInput(name, value, onChange, disabled) {
+    const box = el("div", { className: "warmup-confidence", role: "radiogroup" },
+      el("span", { textContent: "How confident are you?" }));
+    CONFIDENCE.forEach((label, i) => {
+      const id = `${name}-${i + 1}`;
+      const input = el("input", { type: "radio", name, id, value: String(i + 1), className: "form-check-input",
+                                  checked: value === i + 1, disabled });
+      input.addEventListener("change", () => onChange(i + 1));
+      box.append(el("span", { className: "form-check form-check-inline m-0" }, input,
+        el("label", { className: "form-check-label ms-1", htmlFor: id, textContent: `${i + 1} ${label}` })));
+    });
+    return box;
+  }
+  function textInput(value, onInput, disabled, rows = 4, placeholder = "") {
+    const area = el("textarea", { className: "form-control", rows, value: value || "", disabled,
+                                  maxLength: MAX_ANSWER_CHARS, placeholder });
+    area.addEventListener("input", () => onInput(area.value));
+    return area;
+  }
+
+  async function post(path, body) {
+    const resp = await fetch(API + path, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data.error || data.refusal) {
+      const ref = data.reference ? ` (Reference: ${data.reference})` : "";
+      throw new Error((data.error || "Something went wrong. Please try again.") + ref);
+    }
+    return data;
+  }
+
+  function setUp(itemEl) {
+    const id = itemEl.dataset.id;
+    const state = store[id] || (store[id] = {});
+    const widget = el("div", { className: "warmup-widget" });
+    itemEl.insertBefore(widget, itemEl.querySelector(".warmup-model"));
+    let busy = false;
+
+    function status(text, isError = false) {
+      return el("div", { className: `warmup-status${isError ? " error" : ""}`, textContent: text });
+    }
+
+    // Re-draws the steps reached so far from `state`
+    function render(message = "", isError = false) {
+      itemEl.classList.toggle("done", !!state.done);
+      widget.replaceChildren();
+
+      // Step 1: the student's own answer
+      const step1 = el("div", { className: "warmup-step" }, el("h3", { textContent: "Your answer" }));
+      const locked1 = !!state.feedback;
+      step1.append(textInput(state.answer, (v) => { state.answer = v; save(); }, locked1 || busy, 5,
+                             "Write your answer before asking the LLM."));
+      step1.append(confidenceInput(`${id}-conf1`, state.conf1, (v) => { state.conf1 = v; save(); }, locked1 || busy));
+      if (!state.feedback) {
+        const btn = el("button", { type: "button", className: "btn btn-primary", disabled: busy,
+                                   textContent: "Get feedback from the LLM" });
+        btn.addEventListener("click", getFeedback);
+        step1.append(btn);
+        if (message) step1.append(status(message, isError));
+        widget.append(step1);
+        return;
+      }
+      widget.append(step1);
+
+      // Step 2: Claude's feedback
+      widget.append(el("div", { className: "warmup-step" }, el("h3", { textContent: "Feedback from the LLM" }),
+        el("div", { className: "warmup-feedback", textContent: state.feedback })));
+
+      // Step 3: one optional follow-up question
+      const step3 = el("div", { className: "warmup-step" },
+        el("h3", { textContent: "A follow-up question (optional)" }));
+      if (state.reply) {
+        step3.append(el("div", { className: "warmup-feedback from-you", textContent: state.followup }),
+                     el("div", { className: "warmup-feedback mt-2", textContent: state.reply }));
+      } else if (!state.done) {
+        step3.append(textInput(state.followup, (v) => { state.followup = v; save(); }, busy, 2,
+                               "Ask the LLM about anything in its feedback."));
+        const ask = el("button", { type: "button", className: "btn btn-outline-primary btn-sm mt-2",
+                                   disabled: busy, textContent: "Ask" });
+        ask.addEventListener("click", askFollowup);
+        step3.append(ask);
+      } else {
+        step3.append(status("No follow-up question asked."));
+      }
+      widget.append(step3);
+
+      // Step 4: the revised answer
+      const step4 = el("div", { className: "warmup-step" }, el("h3", { textContent: "Your revised answer" }));
+      if (state.revised === undefined) state.revised = state.answer;
+      step4.append(textInput(state.revised, (v) => { state.revised = v; save(); }, state.done || busy, 5));
+      step4.append(confidenceInput(`${id}-conf2`, state.conf2, (v) => { state.conf2 = v; save(); }, state.done || busy));
+      if (!state.done) {
+        const finish = el("button", { type: "button", className: "btn btn-primary", disabled: busy,
+                                      textContent: "Save and show the model answer" });
+        finish.addEventListener("click", finishItem);
+        step4.append(finish);
+      }
+      if (message) step4.append(status(message, isError));
+      widget.append(step4);
+
+      // Step 5: the model answer is shown (CSS, .done); then the next question
+      if (state.done && !itemEl.querySelector(".warmup-next")) {
+        const next = items[items.indexOf(itemEl) + 1];
+        if (next) {
+          itemEl.append(el("a", { href: `#q-${next.dataset.id}`, className: "warmup-next btn btn-outline-primary btn-sm mt-3",
+                                  textContent: "Next question" }));
+        }
+      }
+    }
+
+    function feedbackMessages(withFollowup) {
+      const messages = [{ role: "user", content: state.answer.trim() }];
+      if (withFollowup) {
+        messages.push({ role: "assistant", content: state.feedback },
+                      { role: "user", content: state.followup.trim() });
+      }
+      return messages;
+    }
+
+    async function getFeedback() {
+      if ((state.answer || "").trim().length < MIN_ANSWER_CHARS) {
+        return render("Write your answer first: a sentence or two is enough.", true);
+      }
+      if (!state.conf1) return render("Say how confident you are in your answer.", true);
+      busy = true; render("The LLM is reading your answer…");
+      try {
+        const data = await post("/warmup/feedback", { question_id: id, chat_id: sessionId,
+                                                      messages: feedbackMessages(false) });
+        state.feedback = data.text; save(); busy = false; render();
+      } catch (e) {
+        busy = false; render(`Couldn't get feedback. ${e.message}`, true);
+      }
+    }
+
+    async function askFollowup() {
+      if (!(state.followup || "").trim()) return render("Type your question first, or skip this step.", true);
+      busy = true; render("The LLM is answering…");
+      try {
+        const data = await post("/warmup/feedback", { question_id: id, chat_id: sessionId,
+                                                      messages: feedbackMessages(true) });
+        state.reply = data.text; save(); busy = false; render();
+      } catch (e) {
+        busy = false; render(`Couldn't get an answer. ${e.message}`, true);
+      }
+    }
+
+    async function finishItem() {
+      if (!(state.revised || "").trim()) return render("Write your revised answer first.", true);
+      if (!state.conf2) return render("Say how confident you are now.", true);
+      busy = true; render("Saving…");
+      try {
+        await post("/activity/save", {
+          activity: "warmup", item_id: id, session_id: sessionId,
+          first_answer: state.answer, confidence_before: state.conf1,
+          followup: state.reply ? state.followup : null,
+          revised_answer: state.revised, confidence_after: state.conf2,
+        });
+        state.done = true; save(); busy = false; render(); updateProgress();
+      } catch (e) {
+        busy = false; render(`Couldn't save your answer. ${e.message}`, true);
+      }
+    }
+
+    render();
+  }
+
+  items.forEach(setUp);
+  updateProgress();
+})();
+</script>
+```

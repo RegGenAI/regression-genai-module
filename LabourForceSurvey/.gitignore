@@ -1,0 +1,10 @@
+# Built by quarto render; local_test.R serves it
+_site/
+.quarto/
+**/*.quarto_ipynb
+# R session files
+.RData
+.Rhistory
+.Rproj.user/
+
+/.quarto/

@@ -1,0 +1,308 @@
+# "Spot the AI's mistake" examples, done after class.
+# Each ai_reply contains exactly one planted mistake; everything else in it is
+# meant to be correct. R output is from pub0926.csv (56,938 employees) or
+# matches the slides' numbers.
+
+- id: units-cents
+  title: "Cents per month"
+  kind: "Data (units)"
+  slides: {theory: [1, 4], practice: [1, 2]}
+  student_prompt: |
+    I loaded the LFS file as `dat`. Can you regress hourly wage on tenure and
+    tell me what the slope means?
+  ai_reply: |
+    Sure! Here is the model using the wage and tenure columns:
+
+    ```r
+    fit <- lm(HRLYEARN ~ TENURE, data = dat)
+    summary(fit)
+    ```
+
+    ```
+                 Estimate Std. Error t value Pr(>|t|)
+    (Intercept) 3.036e+03  1.148e+01   264.4   <2e-16 ***
+    TENURE      6.651e+00  9.461e-02    70.3   <2e-16 ***
+    ...
+    Multiple R-squared:  0.07986,   Adjusted R-squared:  0.07985
+    ```
+
+    The slope is 6.65, which means that each additional year with the current
+    employer is associated with about $6.65 more per hour, on average. That is
+    a sizeable payoff for staying with an employer. The intercept, 3,036 cents,
+    corresponds to about $30.36 an hour for new hires. The R² of 0.08 tells us
+    that tenure explains only about 8% of the variation in individual wages,
+    so many other factors matter too.
+  the_mistake: |
+    The slope is read as dollars per year, but `HRLYEARN` is in cents and
+    `TENURE` is in months, so 6.65 is cents per hour for each extra month.
+  model_answer: |
+    6.651 cents per month is 6.651 × 12 = about 80 cents per year, so each extra
+    year of tenure goes with about $0.80/hour more on average, not $6.65. This
+    matches the slides' fit with `wage = HRLYEARN/100` and `tenure =
+    TENURE/12` ($30.36 + $0.80 × years). The AI's reading overstates the
+    association more than eightfold; always check the units of both variables
+    before reading a coefficient.
+
+- id: age-as-number
+  title: "Age codes as numbers"
+  kind: "Method"
+  slides: {theory: [11], practice: [3]}
+  student_prompt: |
+    I have `wage` (dollars) and `tenure` (years) in `dat`. Please adjust the
+    tenure slope for age using AGE_12 and interpret the results.
+  ai_reply: |
+    Here is the adjusted model:
+
+    ```r
+    fit <- lm(wage ~ tenure + AGE_12, data = dat)
+    summary(fit)
+    ```
+
+    ```
+                Estimate Std. Error t value Pr(>|t|)
+    (Intercept) 28.01547    0.17993  155.71   <2e-16 ***
+    tenure       0.68429    0.01318   51.91   <2e-16 ***
+    AGE_12       0.53730    0.03185   16.87   <2e-16 ***
+    ...
+      (56179 observations deleted due to missingness)
+    ```
+
+    Among employees with the same value of AGE_12, each extra year of tenure is
+    associated with about $0.68/hour more, on average, down from $0.80 without
+    age. Each step up to the next age group goes with about $0.54/hour more.
+    The drop in the tenure slope suggests part of the original association was
+    due to age, since older workers have had more time to build tenure and tend
+    to earn more. The 56,179 rows deleted are respondents without an hourly
+    wage, so the model describes employees only.
+  the_mistake: |
+    `AGE_12` is a set of category codes, but the AI entered it as a number, so
+    the model forces wages to change by the same amount at every step up in age
+    group.
+  model_answer: |
+    Wages rise with age, level off and then fall (average wages run from about
+    $18.80 at ages 15 to 19, to about $41.80 at ages 45 to 54, back to about
+    $30.30 at 70+), so one straight-line slope for age misdescribes it. With
+    `lm(wage ~ tenure + factor(AGE_12), data = dat)` each age group gets its own
+    average and the tenure slope is $0.60/hour per year (95% CI $0.58 to $0.63),
+    not $0.68. The "$0.54 per age group" has no sensible meaning.
+
+- id: significant-important
+  title: "Significant means important?"
+  kind: "Interpretation"
+  slides: {theory: [5, 13], practice: [5, 10]}
+  student_prompt: |
+    I fit `lm(wage ~ tenure * gender, data = dat)` with wage in dollars and
+    tenure in years. Is the payoff from tenure different for men and women?
+  ai_reply: |
+    Here are the key rows of the output:
+
+    ```
+                        Estimate Std. Error t value Pr(>|t|)
+    (Intercept)         32.04899    0.15972  200.66  < 2e-16 ***
+    tenure               0.84902    0.01596   53.21  < 2e-16 ***
+    genderWomen+        -3.47905    0.22819  -15.25  < 2e-16 ***
+    tenure:genderWomen+ -0.09109    0.02256   -4.04  5.4e-05 ***
+    ```
+
+    The slope for men is about $0.85/hour per year of tenure, and for women
+    it is 0.849 − 0.091, about $0.76. The interaction term tests whether these
+    slopes differ. Its p-value is 0.000054, far below 0.05, so the difference
+    in the payoff from tenure between men and women is large and important:
+    the gap between the two lines widens with tenure. This is one of the most
+    important findings in the model.
+  the_mistake: |
+    The AI treats a tiny p-value as proof that the difference is large and
+    important. The p-value only says that a difference this large would be
+    very surprising if the slopes were equal; it says nothing about how big the
+    difference is, and with about 57,000 people even small differences give
+    tiny p-values.
+  model_answer: |
+    Look at the size: the slopes differ by $0.09/hour per year (95% CI $0.05 to
+    $0.14), about 9 cents an hour per year; whether that matters is a judgement
+    about size, not something the p-value tells you. The slides also show that
+    on the log scale, within age groups, both groups gain about 1.7% a year and
+    the interaction disappears (p = 0.80). Report the interval and discuss the
+    size, rather than calling it important because it is significant.
+
+- id: qq-plot-fine
+  title: "Residuals look fine?"
+  kind: "Method (checking the model)"
+  slides: {theory: [8, 9], practice: [7, 8]}
+  student_prompt: |
+    I fit `lm(wage ~ tenure + factor(AGE_12), data = dat)` with wage in dollars.
+    In my normal Q-Q plot the points follow the line in the middle, but on the
+    right they curve well above it, up to residuals of over $150. The residuals
+    vs fitted plot has a long upper tail. Are my residuals OK?
+  ai_reply: |
+    Good question, and it is great that you plotted them. A normal Q-Q plot
+    compares the quantiles of your residuals with those of a normal
+    distribution; if the errors were exactly normal, the points would fall on
+    the straight line.
+
+    What you describe is very common with large datasets: the bulk of the
+    points follow the line, and only the most extreme residuals at the upper
+    end drift away. With 56,938 employees, a handful of very high earners will
+    always stand out. Overall, the residuals look fine, and the normality
+    assumption is reasonably satisfied, so you can go ahead and use this model,
+    including for prediction intervals.
+
+    One useful point: with a sample this large, small departures from normality
+    have little effect on the standard error of the tenure slope.
+  the_mistake: |
+    A Q-Q plot that bends well above the line at the upper end, with a long tail
+    of large positive residuals, shows right-skewed errors. Normality fails; the
+    residuals do not "look fine".
+  model_answer: |
+    The curve is a systematic pattern (a long right tail of high wages), not a
+    few stray points, so the normality assumption fails, and the slides also
+    show the spread growing with the fitted values. In a large sample this
+    matters mainly for predicting individuals: the dollar-scale prediction
+    interval for one worker aged 35 to 39 with 5 years runs from $4.11, below
+    any minimum wage. Modelling `log(wage)` gives residuals much closer to
+    bell-shaped, and is the better basis for prediction intervals.
+
+- id: log-percent
+  title: "Reading a log coefficient"
+  kind: "Interpretation"
+  slides: {theory: [9, 13], practice: [8]}
+  student_prompt: |
+    I fit `lm(log(wage) ~ tenure + factor(AGE_12), data = dat)` with wage in
+    dollars and tenure in years. The tenure estimate is 0.01673. How do I
+    interpret it?
+  ai_reply: |
+    Here are the first rows of the output:
+
+    ```
+                  Estimate Std. Error t value Pr(>|t|)
+    (Intercept)  2.892534   0.008035  359.99   <2e-16 ***
+    tenure       0.016732   0.000297   56.29   <2e-16 ***
+    ```
+
+    The tenure coefficient is 0.0167. Among employees in the same age group,
+    each additional year with the current employer is associated with an
+    hourly wage that is about $0.017 higher, on average, or roughly 1.7 cents
+    an hour. That is a small amount per year, although it adds up over a long
+    career. Taking the log of wage was a good choice: it reduces the right skew
+    in wages, so the residuals are much closer to bell-shaped, and the 95%
+    confidence interval for the coefficient (0.0161 to 0.0173) is narrow.
+  the_mistake: |
+    The coefficient is on the log scale, so it describes a percent difference
+    in wage, not a difference in dollars.
+  model_answer: |
+    With log(wage) as the response, one more year of tenure goes with a
+    100 × (e^0.01673 − 1) ≈ 1.7% higher wage, within an age group, not 1.7
+    cents. At $35/hour, 1.7% is about $0.59, close to the $0.60 from the
+    dollar-scale model with age group. Percent changes suit wages: $1 means
+    more at $17/hour than at $80/hour.
+
+- id: causal-language
+  title: "Tenure increases wages?"
+  kind: "Interpretation (cause and effect)"
+  slides: {theory: [12, 16], practice: [4, 11]}
+  student_prompt: |
+    Can you write two sentences summarizing my final model? The tenure slope is
+    0.412 (95% CI 0.390 to 0.434), adjusting for age group, education,
+    occupation, full/part time, union status and firm size. Wage is in dollars,
+    tenure in years.
+  ai_reply: |
+    Here is a summary you could use:
+
+    "Among employees of the same age group, education, occupation, full- or
+    part-time status, union status and firm size, each additional year with the
+    current employer increases the average hourly wage by $0.41 (95% CI $0.39
+    to $0.43). This is about half the unadjusted estimate of $0.80, showing
+    that much of the raw relationship was due to these other factors."
+
+    A couple of notes: the interval is narrow because the sample is large, so
+    the estimate is precise. Since your model is unweighted, it describes the
+    survey sample rather than all Canadian employees; you could mention that as
+    a limitation. Let me know if you would like a version for a
+    non-technical audience.
+  the_mistake: |
+    "Increases the average hourly wage" is causal language. The data show an
+    association; they don't show that staying longer causes higher wages.
+  model_answer: |
+    The sentence should say each additional year "is associated with" a $0.41
+    higher average hourly wage (95% CI $0.39 to $0.43). Even after these
+    adjustments, confounders not in the data, such as ability or family
+    background, may still explain part of the association, so the report
+    should name that limitation. Watch AI summaries for "tenure increases
+    wages".
+
+- id: ci-for-one-person
+  title: "Interval for one worker"
+  kind: "Interpretation"
+  slides: {theory: [14], practice: [9]}
+  student_prompt: |
+    My cousin is 37 and has worked at the same company for 5 years. Using
+    `log(wage) ~ tenure + factor(AGE_12)`, what range of hourly wages would be
+    normal for someone like her?
+  ai_reply: |
+    Here is the calculation, converting back from the log scale:
+
+    ```r
+    new <- data.frame(tenure = 5, AGE_12 = 5)   # 5 = ages 35 to 39
+    exp(predict(fit, new, interval = "confidence"))
+    ```
+
+    ```
+           fit      lwr      upr
+    1 35.25232 34.90249 35.60566
+    ```
+
+    For an employee aged 35 to 39 with 5 years at their employer, the model
+    gives a typical wage of about $35.25/hour. The 95% interval runs from
+    $34.90 to $35.61, so a normal hourly wage for someone like your cousin
+    would be between about $34.90 and $35.61. The interval is narrow because
+    the model is based on almost 57,000 employees, so the estimate is very
+    precise.
+  the_mistake: |
+    The question is about one person, but the AI gave a confidence interval,
+    which is for the average wage of all such workers.
+  model_answer: |
+    For one worker you need `interval = "prediction"`, which gives $15.71 to
+    $79.12: individual wages vary a lot around the average. The narrow interval
+    ($34.90 to $35.61) only says where the average wage of all employees aged
+    35 to 39 with 5 years' tenure is likely to be. Telling your cousin her wage
+    is unusual if it is $34 would be badly wrong.
+
+- id: dropped-rows
+  title: "Who is in the model?"
+  kind: "Data"
+  slides: {theory: [6, 17], practice: [11]}
+  student_prompt: |
+    I ran `fit <- lm(wage ~ tenure, data = dat)` on the full LFS file (wage in
+    dollars, tenure in years). Can you explain the output and who the results
+    apply to?
+  ai_reply: |
+    Here are the key lines:
+
+    ```
+                Estimate Std. Error t value Pr(>|t|)
+    (Intercept) 30.35634    0.11481   264.4   <2e-16 ***
+    tenure       0.79808    0.01135    70.3   <2e-16 ***
+    Residual standard error: 18.5 on 56936 degrees of freedom
+      (56179 observations deleted due to missingness)
+    Multiple R-squared:  0.07986,   Adjusted R-squared:  0.07985
+    ```
+
+    Each extra year with the current employer is associated with about
+    $0.80/hour more, on average (95% CI $0.78 to $0.82). The intercept, $30.36,
+    is the average for new hires. The residual standard error says a typical
+    wage is about $18.50 from the line, and R² = 0.08 means tenure explains only
+    8% of the variation in wages.
+
+    Since you used the full file, these results are based on all 113,117
+    respondents to the September 2026 survey, including people who are
+    self-employed or not working, so they give a picture of the whole surveyed
+    population.
+  the_mistake: |
+    `lm()` silently dropped the 56,179 rows with no hourly wage, so the model
+    uses only the 56,938 employees, not all 113,117 respondents.
+  model_answer: |
+    The line "(56179 observations deleted due to missingness)" and the 56,936
+    degrees of freedom show the fit used 56,938 rows: only employees, who are
+    the only people with an hourly wage. The results describe employees in the
+    sample, not the self-employed or people not working, and because the fit is
+    unweighted (no `FINALWT`) they describe the sample rather than all Canadian
+    employees.

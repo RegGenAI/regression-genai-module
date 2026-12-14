@@ -1,0 +1,219 @@
+# Pre-class warm-up questions for the linear regression module.
+# Each question works for students who read either deck
+# ("theory and practice" or "in practice"); slide numbers are given for both.
+
+- id: slope-units
+  title: "Reading the slope"
+  slides: {theory: [1, 3, 4], practice: [1, 2]}
+  question: |
+    The slides fit this line to the Labour Force Survey employees, with wage in
+    dollars per hour and tenure in years with the current employer:
+
+    average wage = $30.36 + $0.80 × years
+
+    1. Write one sentence interpreting the slope, $0.80, for someone who has
+       never taken statistics. Include the units.
+    2. In the data file, wage is stored as `HRLYEARN` and tenure as `TENURE`.
+       If you fit `lm(HRLYEARN ~ TENURE)` directly, would you get 0.80 as the
+       slope? Explain why or why not.
+  model_answer: |
+    Among employees, each extra year with the current employer is associated
+    with an average hourly wage that is about $0.80 higher; it describes a
+    difference in averages, not what happens to any one person. `HRLYEARN` is in
+    cents and `TENURE` is in months, so `lm(HRLYEARN ~ TENURE)` gives the slope
+    in cents per month: about 6.65 cents per hour for each extra month. That is
+    the same relationship (6.65 × 12 / 100 = $0.80 per year), just in different
+    units, so you must check the units before reading any number.
+  key_points:
+    - "The slope is a difference in average hourly wage ($0.80/hour) per extra year of tenure, stated with both units."
+    - "It describes averages across employees, not a guaranteed raise for an individual, and is an association."
+    - "HRLYEARN is in cents and TENURE in months, so the raw fit gives cents per month (about 6.65), not $0.80."
+  common_misconceptions:
+    - "Reading the slope as dollars per year of salary rather than dollars per hour per year of tenure."
+    - "Thinking a different number from the raw variables means a different relationship, rather than different units."
+    - "Saying each person's wage goes up by $0.80 every year they stay."
+
+- id: significance-vs-size
+  title: "Strong evidence versus importance"
+  slides: {theory: [5, 13], practice: [5, 10]}
+  question: |
+    The slides fit `lm(wage ~ tenure * gender)` (wage in dollars per hour,
+    tenure in years) to let the payoff from tenure, the extra hourly wage per
+    year with an employer, differ between men and women. (The survey's
+    categories are Men+ and Women+: Statistics Canada groups non-binary people
+    into these two categories.)
+
+    - slope for men: $0.85/hour per year; for women: $0.76
+    - difference: $0.09 per year, 95% confidence interval $0.05 to $0.14,
+      p-value about 0.00005
+
+    1. Is there strong evidence that the payoff from tenure differs between
+       men and women? What does the p-value tell you, and what doesn't it tell
+       you?
+    2. Is the difference large? Put $0.09 per year in terms a worker would
+       understand, for example over 20 years with one employer.
+    3. Why can there be strong evidence of a difference that isn't large, in
+       this survey? What would you report?
+  model_answer: |
+    Yes, there is very strong evidence: a p-value of about 0.00005 means a
+    difference at least this large would be very surprising if the payoff from
+    tenure were the same for men and women, and the 95% confidence interval
+    ($0.05 to $0.14) excludes 0. Whether to call it "statistically
+    significant" depends on a significance level chosen in advance, such as
+    0.05 or 0.01; at either level it would be. The p-value is not the
+    probability that there is no difference, and it doesn't measure how big or
+    important the difference is (see the
+    [ASA statement on p-values](https://doi.org/10.1080/00031305.2016.1154108){target="_blank"}).
+    The size is about 9 cents an hour per year (plausibly 5 to 14 cents); over
+    20 years the wage gap between men and women grows by roughly $1.80/hour,
+    which is real but modest next to average wages of about $30. With almost
+    57,000 employees even small differences are estimated precisely, so the
+    evidence is strong even though the difference is small. Report the
+    estimate with its interval and judge whether the size matters for your
+    question; the slides also show that on the log scale, within age groups,
+    the difference disappears (both gain about 1.7% a year), so it also
+    depends on how you model wages.
+  key_points:
+    - "There is very strong evidence of a difference: a difference this large would be very surprising if the slopes were equal (p about 0.00005), and the 95% CI excludes 0."
+    - "Calling the result 'statistically significant' requires a significance level chosen in advance (e.g. 0.05 or 0.01); the question gives none. A student who says significance can't be judged without a stated level, or who states a level and then judges, is correct: don't tell them they need no level."
+    - "The p-value is not the probability that there is no difference, and it doesn't measure the size or importance of the difference (ASA statement on p-values, 2016)."
+    - "The size is about $0.09/hour per year (CI $0.05 to $0.14), about $1.80/hour over 20 years: real but modest; whether it matters is a judgement about size."
+    - "With about 57,000 employees, standard errors are tiny, so small differences give strong evidence; report the estimate and interval, not just the p-value."
+    - "Bonus: on the log scale, within age groups, the interaction disappears (both about 1.7% a year), so the answer depends on the model."
+  common_misconceptions:
+    - "A tiny p-value means the difference is large or important."
+    - "The p-value is the probability that there is no difference."
+    - "Declaring a result 'significant' without saying which significance level is being used."
+    - "Mixing up the difference in slopes ($0.09 per year) with the gap in wages between men and women (several dollars an hour)."
+
+- id: holding-age-fixed
+  title: "Holding age fixed"
+  slides: {theory: [10, 12], practice: [3, 4]}
+  question: |
+    When age group is added to the model, the tenure slope falls from $0.80 to
+    $0.60 per year.
+
+    1. In plain language, what does "$0.60 per year, holding age fixed" mean?
+       Which employees are being compared?
+    2. Why did the slope go down? Use the idea of a confounder in your answer.
+  model_answer: |
+    It means that among employees in the same age group, each extra year with
+    the employer goes with about $0.60/hour more on average; we compare people
+    who are alike on age, we don't change anyone's age. The slope fell because
+    age is a confounder: older workers have had more time to build up tenure and
+    also tend to earn more, so part of the original $0.80 was really about age.
+    Other confounders (education, occupation, and so on) shrink it further, and
+    even then it is an association, not proof that tenure causes higher wages.
+  key_points:
+    - "Holding age fixed means comparing employees within the same age group, not changing anyone's age."
+    - "Age is related to both tenure (older people have had more time) and wage, so it is a confounder."
+    - "Leaving out a confounder mixes its effect into the slope; adding it removes that part, so $0.80 falls to $0.60."
+    - "The adjusted slope is still an association; unmeasured confounders may remain."
+  common_misconceptions:
+    - "Thinking 'holding age fixed' means imagining the same person getting older or setting everyone's age to one value."
+    - "Thinking the slope fell because the model is now worse or because of random error."
+    - "Concluding that after adjusting for age the $0.60 is the causal effect of tenure."
+
+- id: factor-age
+  title: "Why factor(AGE_12)?"
+  slides: {theory: [11], practice: [3]}
+  question: |
+    `AGE_12` is coded 1 to 12 (1 = ages 15 to 19, 2 = ages 20 to 24, ...,
+    12 = 70+). The slides use
+
+    ```r
+    lm(wage ~ tenure + factor(AGE_12), data = dat)
+    ```
+
+    What would change if you left out `factor()` and wrote `wage ~ tenure +
+    AGE_12`? What does R assume about age in each version, and why is the
+    `factor()` version the better choice for wages?
+  model_answer: |
+    Without `factor()`, R treats the codes 1 to 12 as numbers and fits one slope
+    for age, assuming the average wage changes by the same amount at every step
+    up in age group. With `factor()`, each age group gets its own average (11
+    indicator variables, with ages 15 to 19 as the reference). Wages actually
+    rise with age, level off and then fall, so a single straight-line effect
+    misdescribes age and adjusts for it poorly, which also changes the tenure
+    slope.
+  key_points:
+    - "Without factor(), the codes are treated as numbers: one slope, the same change for every step up in age group."
+    - "With factor(), each age group gets its own average (indicator variables, one reference group)."
+    - "Wages rise, level off and fall with age, so the numeric version is a poor description and a poor adjustment."
+    - "The codes are labels whose meaning comes from the data description, not quantities."
+  common_misconceptions:
+    - "Thinking the two versions give the same answer because the variable is the same."
+    - "Treating AGE_12 as age in years."
+    - "Thinking factor() is only needed for variables stored as text."
+
+- id: residual-check
+  title: "Checking the residuals"
+  slides: {theory: [7, 8, 9], practice: [6, 7, 8]}
+  question: |
+    You fit a regression of hourly wage (in dollars) on tenure and ask an AI
+    assistant to check the assumptions. It replies:
+
+    > "The residuals average exactly zero and the coefficients are highly
+    > significant, so the residuals look fine and the assumptions hold."
+
+    Is this a good check? Describe what the residual plots on the slides
+    (residuals against fitted values, and the normal Q-Q plot) actually show
+    for wage in dollars, and what the slides do about it.
+  model_answer: |
+    No. Least-squares residuals always average zero, and significance says
+    nothing about whether the assumptions hold, so neither is a check. The Q-Q
+    plot on the slides bends far above the line at the upper end and the
+    residual plot has a long tail of large positive residuals with a sharp lower
+    edge near the minimum wage: the errors are right-skewed, so normality fails
+    (with age group in the model, the spread also grows with the fitted values).
+    The slides model log(wage) instead, which
+    gives residuals much closer to bell-shaped; you have to look at the plots
+    yourself rather than trust a summary.
+  key_points:
+    - "Residuals always average zero in least squares, and p-values don't test the assumptions, so the AI's reasons check nothing."
+    - "The Q-Q plot bends away from the line at the upper end and there is a long tail of large positive residuals: errors are right-skewed, normality fails."
+    - "The residual plot also shows a sharp lower edge (minimum wage) and, in the model with age group, spread growing with fitted values."
+    - "Taking log(wage) makes the residuals much closer to bell-shaped; the student must inspect the plots, not rely on the AI's verdict."
+  common_misconceptions:
+    - "Thinking residuals averaging zero shows the model fits well."
+    - "Thinking significant coefficients mean the assumptions are met."
+    - "Thinking failed normality makes the slope itself wrong, rather than mainly affecting prediction intervals in a large sample."
+
+- id: ci-interpretation
+  title: "Low R², tight interval"
+  slides: {theory: [5, 6], practice: [2, 5]}
+  question: |
+    For `wage ~ tenure` (wage in dollars per hour, tenure in years), the slides
+    report:
+
+    - slope: $0.80 per year, 95% confidence interval $0.78 to $0.82
+    - p-value below 0.001
+    - R² = 0.08
+
+    1. In one or two sentences, say what the confidence interval tells you.
+       Include the units.
+    2. Tenure explains only 8% of the variation in wages, yet the p-value is
+       tiny and the interval is very narrow. Does that make sense? Explain
+       what R² measures and what the confidence interval measures, and why
+       they can disagree like this.
+  model_answer: |
+    The interval says the true slope, the average difference in hourly wage per
+    extra year with the employer among all employees the survey represents, is
+    plausibly between $0.78 and $0.82 per hour per year. Yes, the results make
+    sense together: R² measures how much individual wages scatter around the
+    line (a lot: tenure explains only 8% of the variation), while the interval
+    and p-value measure how precisely the average trend is estimated. With
+    almost 57,000 employees the slope's standard error is tiny ($0.011), so
+    even a weak association is pinned down precisely; in a sample of 100 the
+    same scatter would give a much wider interval. Which one matters depends on
+    the question: the interval for describing the average association, R² (and
+    the prediction interval) for predicting one person's wage.
+  key_points:
+    - "The interval gives plausible values for the true (population) slope, an average difference of $0.78 to $0.82 per hour per year of tenure; it is not a range for individual employees."
+    - "R² measures the scatter of individual wages around the line (how much variation the model explains), not how precisely the slope is estimated."
+    - "The standard error shrinks as the sample grows (about 57,000 employees), so a weak association can still have a tiny p-value and a narrow interval."
+    - "Which matters depends on the question: the average association (interval) or predicting one person (R², prediction interval)."
+  common_misconceptions:
+    - "Thinking a low R² means the slope is wrong, unreliable or shouldn't be reported."
+    - "Thinking a tiny p-value or narrow interval means tenure is a strong or important predictor of wages."
+    - "Reading the interval as the range where 95% of individual employees' raises fall."

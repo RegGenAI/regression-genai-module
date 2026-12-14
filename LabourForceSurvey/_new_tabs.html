@@ -1,0 +1,9 @@
+<script>
+  // The site title in the navigation bar links to the home page; open it in a
+  // new tab like the bar's other links (set in _quarto.yml), so the page a
+  // student is working on stays open.
+  // The same for the author links in a page's title block.
+  document.querySelectorAll("#quarto-header a.navbar-brand, #title-block-header a").forEach((a) => {
+    a.target = "_blank";
+  });
+</script>

@@ -1,0 +1,158 @@
+---
+title: "Linear Regression with GenAI"
+subtitle: "A module using Statistics Canada's Labour Force Survey"
+# The authors are listed here for the page's metadata; the page shows them in
+# the byline below (the title block's author list is hidden by the style there).
+author:
+  - Prof. Nathan Taback
+  - Arturo Fuente, MS
+  - Tianyi Pan, PhD
+# The landing page for the module: it links to the slides (the PDFs in
+# slides/) and to
+# the lesson pages (tutor.qmd, self_guided.qmd). It is part of the website set up in _quarto.yml:
+# render the whole site with `quarto render` (Quarto 1.4.554 or later). The slides are
+# regression-theory-and-practice.pdf (from ../Documentation/combined-slides) and
+# regression-in-practice.pdf (from ../Documentation/lecture-slides); if you
+# update a deck there, copy its new PDF into slides/. Every link opens in a
+# new tab ({target="_blank"}), so this page and any page a student is working
+# on stay open.
+resources:
+  - slides/*.pdf
+---
+
+```{=html}
+<style>
+  /* Show the authors as one line with one affiliation (the byline below),
+     instead of the title block's Authors / Affiliations columns */
+  #title-block-header .quarto-title-meta { display: none !important; }
+  .byline { color: var(--bs-secondary-color, #6c757d); margin: -.5rem 0 1.5rem; }
+  .byline p { margin: 0; }
+</style>
+```
+
+::: {.byline}
+[Prof. Nathan Taback](https://utstat.utoronto.ca/nathan/){target="_blank"}; Arturo Fuente, MS; Tianyi Pan, PhD\
+Department of Statistical Sciences, University of Toronto
+:::
+
+Welcome! In this module you'll answer a real question with real data using
+linear regression, with a generative AI (genAI) model, a large language model
+(LLM), helping you write R code and guiding you through the analysis.
+
+## What the module is about
+
+You'll work with microdata from Statistics Canada's
+[Labour Force Survey](https://doi.org/10.25318/71M0001X-eng){target="_blank"}
+for September 2026: one row per respondent, with their hourly wage, time with
+their current employer, age, education, occupation and more. The example
+question is whether people who have been with their employer longer earn more
+per hour, and by how much, but you can choose your own.
+
+Along the way you'll:
+
+- explore the data before fitting a model;
+- fit a linear regression and interpret it, with units and a confidence interval;
+- check the model's assumptions with residual plots;
+- account for confounders, and see how the answer changes;
+- try other reasonable choices, and report what you found and how sure you are.
+
+You'll also practise working with GenAI: it writes code quickly, but the
+statistical decisions are yours.
+
+## Step 1: Review the slides and read Working with an LLM
+
+Before the lesson, read one of these two slide decks (PDF). Both use the same
+Labour Force Survey example and follow the steps you'll take in the lesson.
+
+- **[Linear regression: theory and practice](slides/regression-theory-and-practice.pdf){target="_blank"}**
+  (19 slides): reviews the theory of linear regression while working through
+  the Labour Force Survey example. Recommended if you've taken a statistics
+  course, or want to understand the theory behind linear regression.
+- **[Linear regression in practice](slides/regression-in-practice.pdf){target="_blank"}**
+  (13 slides): a more applied take on the same example, focused on fitting,
+  checking and interpreting a regression in R. A good choice if you're new
+  to statistics or mainly want to apply regression.
+
+Then read **[Working with an LLM](working_with_llm.qmd){target="_blank"}**
+(a five-minute read): the kinds of mistakes an LLM makes in a statistical
+analysis, which decisions are yours, and how to check its work.
+
+The **[codebook](codebook.qmd){target="_blank"}** says what each variable in
+the Labour Force Survey data means. Keep it open while you work.
+
+```{=html}
+<style>
+  /* The two lesson choices side by side, stacked on narrow screens */
+  .lesson-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+                    gap: 1rem; margin-bottom: 1rem; }
+</style>
+```
+
+## Step 2: Try the warm-up
+
+After reading the slides, answer six short questions on the key ideas. For
+each one you answer on your own first, then the LLM gives you feedback and
+points you to the slide that helps, without giving you the answer. You revise
+your answer and then see a model answer. It takes about 20 to 30 minutes, and
+there's no grade.
+
+[Start the warm-up](warmup.qmd){.btn .btn-primary target="_blank"}
+
+## Step 3: Do the lesson
+
+The lesson runs R in your browser, so there's nothing to install. You load the
+data, then work through an analysis with the LLM in a chat panel beside the
+page. Choose how you'd like the LLM to help:
+
+:::: {.lesson-choices}
+::: {.card}
+::: {.card-body}
+#### LLM-guided {.card-title}
+
+The LLM guides you step by step through a regression analysis and asks you
+questions along the way to check your understanding. **The best place to
+start.**
+
+[Start the LLM-guided lesson](tutor.qmd){.btn .btn-primary target="_blank"}
+:::
+:::
+::: {.card}
+::: {.card-body}
+#### Independent {.card-title}
+
+You lead the analysis, and the LLM gives quick help with the data and R code
+when you ask. You decide what to do next.
+
+[Start the Independent lesson](self_guided.qmd){.btn .btn-outline-primary target="_blank"}
+:::
+:::
+::::
+
+On either page, **Summarize** downloads a short report on your session, with
+concepts to work on and suggestions for what to do next.
+
+Before you start:
+
+- GenAI can make mistakes. Run the code, read the output, and check that the
+  answer makes sense.
+- Each chat has a length limit. When an LLM-guided chat is nearly full, the
+  LLM gives you a recap you can paste into a new chat, and once it's full a
+  summary of your session downloads automatically.
+- Chats are saved anonymously to help improve this module. Please don't
+  include personal information in your messages or code.
+
+## Step 4: Spot the AI's mistake
+
+After the lesson, read eight replies from an AI assistant, each with one
+statistical mistake of the kind the slides warn about, and find the mistake.
+Then see what a general AI assistant does with a vague prompt, and how a
+specific prompt changes the answer.
+
+[Spot the AI's mistake](mistakes.qmd){.btn .btn-primary target="_blank"}
+
+---
+
+We greatly appreciate funding from CARTE – Cognizant Generative AI Training.
+
+The data and documentation are from Statistics Canada and are used under the
+[Statistics Canada Open Licence](https://www.statcan.gc.ca/en/reference/licence){target="_blank"}.

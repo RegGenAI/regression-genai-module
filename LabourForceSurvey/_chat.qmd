@@ -1,0 +1,706 @@
+<!-- The Ask Claude chat panel, shared by tutor.qmd and self_guided.qmd. Not a
+     page itself (the leading _ keeps Quarto from rendering it): each page sets
+     window.CHAT_MODE ("tutor" or "student") and then includes this file. -->
+
+```{=html}
+<!-- Chat panel: fixed to the right on wide screens, a pop-over on narrow ones -->
+<style>
+  :root { --chat-width: max(340px, min(36vw, 560px)); }
+
+  /* The navigation bar stays in view on this page (Quarto hides it on scroll
+     elsewhere), and the panel starts just below it: --chat-top is set to the
+     bar's height by the script after this style. */
+  #quarto-header.headroom { transform: none !important; }
+
+  #chat-panel {
+    position: fixed; top: var(--chat-top, 0); right: 0; bottom: 0; z-index: 1029;
+    /* Never more than 70% of the window, even after the window is made smaller */
+    width: min(var(--chat-width), 70vw);
+    display: flex; flex-direction: column;
+    background: var(--bs-body-bg, #fff);
+    border-left: 1px solid var(--bs-border-color, #dee2e6);
+  }
+  .chat-header {
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+    padding: .75rem 1rem; border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+  }
+  .chat-mode {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem;
+    padding: .5rem 1rem; border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+  }
+  .chat-mode-hint { font-size: .8rem; color: var(--bs-secondary-color, #6c757d); }
+  #chat-log { flex: 1; overflow-y: auto; padding: 1rem; }
+  .chat-msg { margin-bottom: 1rem; }
+  .chat-msg .chat-who { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color, #6c757d); }
+  .chat-msg .chat-text {
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    padding: .5rem .75rem; border-radius: .5rem; margin-top: .25rem;
+  }
+  .chat-msg.user .chat-text { background: rgba(13, 110, 253, .08); }
+  .chat-msg.assistant .chat-text {
+    background: rgba(0, 0, 0, .03); font-family: var(--bs-font-monospace, monospace); font-size: .85rem;
+  }
+  .chat-msg.failed .chat-text { opacity: .6; }
+  .chat-actions { margin-top: .35rem; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  .chat-actions .chat-action-status { font-size: .8rem; color: var(--bs-secondary-color, #6c757d); }
+  /* The Tutor welcome is prose written by the page, not a reply with code */
+  .chat-msg.chat-welcome .chat-text { white-space: normal; font-family: inherit; font-size: .9rem; }
+  .chat-welcome ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+  .chat-notice { font-size: .9rem; color: var(--bs-secondary-color, #6c757d); margin-bottom: 1rem; }
+  .chat-input { padding: .75rem 1rem; border-top: 1px solid var(--bs-border-color, #dee2e6); }
+  #chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 1031; }
+
+  /* Drag handle on the panel's left edge for resizing it */
+  #chat-resize {
+    position: absolute; top: 0; bottom: 0; left: -4px; width: 8px; z-index: 1;
+    cursor: col-resize; touch-action: none;
+  }
+  #chat-resize:hover, #chat-resize:focus-visible, body.chat-resizing #chat-resize {
+    background: rgba(13, 110, 253, .3); outline: none;
+  }
+  body.chat-resizing { cursor: col-resize; user-select: none; }
+  /* The menu is in the page body, so Quarto's pop-out menu button isn't needed */
+  #quarto-toc-toggle { display: none !important; }
+
+  /* Wide screens: panel shown beside the page unless the user hides it */
+  @media (min-width: 992px) {
+    body:not(.chat-hidden) #quarto-content { margin-right: min(var(--chat-width), 70vw); }
+    body.chat-hidden #chat-panel { display: none; }
+    body:not(.chat-hidden) #chat-open { display: none; }
+  }
+  /* Narrow screens: panel opens over the page */
+  @media (max-width: 991.98px) {
+    #chat-panel { width: 100%; }
+    #chat-resize { display: none; }
+    body:not(.chat-shown) #chat-panel { display: none; }
+    body.chat-shown #chat-open { display: none; }
+  }
+</style>
+
+<script>
+  // Keep the chat panel's top edge at the bottom of the navigation bar, which
+  // can change height (e.g. when the menu wraps on a narrower window).
+  document.addEventListener("DOMContentLoaded", () => {
+    const header = document.getElementById("quarto-header");
+    if (!header) return;
+    const setTop = () => document.documentElement.style.setProperty(
+      "--chat-top", Math.max(0, header.getBoundingClientRect().bottom) + "px");
+    setTop();
+    new ResizeObserver(setTop).observe(header);
+    window.addEventListener("resize", setTop);
+  });
+</script>
+
+<button id="chat-open" type="button" class="btn btn-primary shadow">Ask the LLM</button>
+
+<aside id="chat-panel" aria-label="Chat with the LLM">
+  <div id="chat-resize" role="separator" aria-orientation="vertical" tabindex="0"
+       aria-label="Resize chat panel" title="Drag to resize. Double-click to reset."></div>
+  <div class="chat-header">
+    <strong>Ask the LLM</strong>
+    <div>
+      <button id="chat-new" type="button" class="btn btn-sm btn-outline-secondary">New chat</button>
+      <button id="chat-close" type="button" class="btn btn-sm btn-outline-secondary">Hide</button>
+    </div>
+  </div>
+  <!-- The page's mode, set by window.CHAT_MODE before this file is included
+       (tutor.qmd, self_guided.qmd). "student" is the internal name (API, logs)
+       for Independent and "tutor" for LLM-guided; only labels use the new names. -->
+  <div class="chat-mode">
+    <span id="chat-mode-label" class="badge text-bg-primary"></span>
+    <span id="chat-mode-hint" class="chat-mode-hint"></span>
+    <a id="chat-mode-other" class="chat-mode-hint ms-auto"></a>
+  </div>
+  <div id="chat-log" aria-live="polite">
+    <p class="chat-notice">
+      Ask a question about the data, or ask the LLM to write R code, for example
+      "Write R code to tabulate LFSSTAT by PROV". The LLM remembers this conversation
+      until you click New chat or reload the page.
+      Check what it gives you: the units, the codebook, and whether it answers
+      your question (<a href="working_with_llm.html" target="_blank">Working with an LLM</a>).
+    </p>
+    <p class="chat-notice">
+      When a reply has R code, the LLM puts it in a block between two lines of
+      three backticks (<code>```r</code> &hellip; <code>```</code>).
+      The <strong>Copy code</strong> and <strong>Paste code</strong> buttons
+      take only the code in those blocks, not the explanation around it.
+    </p>
+    <p class="chat-notice">
+      Chats are saved anonymously (no names or usernames) to help improve this
+      module, including any summaries you ask for and the code they cover.
+      Please don't include personal information in your messages or code.
+    </p>
+  </div>
+  <div class="chat-input">
+    <label for="chat-prompt" class="visually-hidden">Message</label>
+    <textarea id="chat-prompt" class="form-control mb-2" rows="3"
+              placeholder="Message the LLM (Enter to send, Shift+Enter for a new line)"></textarea>
+    <div class="d-flex align-items-center gap-2">
+      <span id="chat-status" class="text-muted small me-auto"></span>
+      <button id="chat-summary" type="button" class="btn btn-outline-primary"
+              title="Download a summary (Markdown file) of this chat and the code you've run on this page, with concepts to work on and suggestions for what to do next">Summarize</button>
+      <button id="chat-send" type="button" class="btn btn-primary">Send</button>
+    </div>
+  </div>
+</aside>
+
+<script>
+  // The Claude API proxy (api/plumber.R), run by local_test.R. It holds the
+  // API key, model and system prompts; the page sends only the conversation, the
+  // name of the mode (student or tutor) and the id of the dataset chosen below.
+  const CLAUDE_API_URL = "/api/ask";
+  // The same API's endpoint for the Summarize button
+  const SUMMARY_API_URL = CLAUDE_API_URL.replace(/ask$/, "summarize");
+
+  const wideScreen = window.matchMedia("(min-width: 992px)");
+  const logEl = document.getElementById("chat-log");
+  const promptEl = document.getElementById("chat-prompt");
+  const sendEl = document.getElementById("chat-send");
+  const summaryEl = document.getElementById("chat-summary");
+  const statusEl = document.getElementById("chat-status");
+  const introHTML = logEl.innerHTML;
+
+  // The conversation sent to Claude: alternating user / assistant messages.
+  // Only exchanges that succeeded are kept, so a failed message can be resent.
+  let history = [];
+  // Random ID that groups this chat's messages in the anonymous logs
+  let chatId = crypto.randomUUID();
+  // Set once this chat is full (see chatFull()), so it's only handled once
+  let chatFullHandled = false;
+
+  // While the LLM is replying or writing a summary, Send and Summarize wait,
+  // and the status shows a spinner and the seconds so far, so a slow reply
+  // doesn't look stuck.
+  let busyTimer = null;
+  function setBusy(busy, text = "") {
+    sendEl.disabled = busy;
+    summaryEl.disabled = busy;
+    clearInterval(busyTimer);
+    busyTimer = null;
+    statusEl.replaceChildren();
+    if (!busy) {
+      statusEl.textContent = text;
+      return;
+    }
+    const spinner = document.createElement("span");
+    spinner.className = "spinner-border spinner-border-sm me-2";
+    spinner.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    statusEl.append(spinner, label);
+    const started = Date.now();
+    const update = () => {
+      const seconds = Math.round((Date.now() - started) / 1000);
+      label.textContent = `${text} ${seconds} s` +
+        (seconds >= 15 ? " (longer replies can take up to a minute)" : "");
+    };
+    update();
+    busyTimer = setInterval(update, 1000);
+  }
+
+  // ---- Code runs, for the session summary. Every Run Code click goes through
+  // the webR extension's qwebrExecuteCode(); wrap it to note the code, the
+  // section of the page it's in and what it printed. The most recent runs are
+  // kept for as long as the page is open (New chat doesn't clear them).
+  const MAX_RUNS_KEPT = 25;
+  let runs = [];
+  function recordRun(code, id) {
+    const location = document.getElementById(`qwebr-insertion-location-${id}`);
+    const heading = location?.closest("section")?.querySelector("h2");
+    let output = (document.getElementById(`qwebr-output-code-area-${id}`)?.innerText || "").trim();
+    if (document.getElementById(`qwebr-output-graph-area-${id}`)?.querySelector("canvas, img")) {
+      output += `${output ? "\n" : ""}[The code drew a plot.]`;
+    }
+    // R errors are printed to stderr, starting "Error"
+    const stderr = [...(document.getElementById(`qwebr-output-code-area-${id}`)
+      ?.querySelectorAll(".qwebr-output-code-stderr") || [])].map((el) => el.textContent).join("\n");
+    runs.push({
+      section: heading?.textContent.trim() || "",
+      error: /^\s*Error\b/m.test(stderr),
+      // The API cuts these shorter; this only keeps the request small
+      code: code.slice(0, 5000),
+      output: output.slice(0, 5000),
+    });
+    if (runs.length > MAX_RUNS_KEPT) runs = runs.slice(-MAX_RUNS_KEPT);
+  }
+  (function wrapRunCode() {
+    const runCode = globalThis.qwebrExecuteCode;
+    if (typeof runCode !== "function") {
+      setTimeout(wrapRunCode, 200);  // the webR extension hasn't loaded yet
+      return;
+    }
+    globalThis.qwebrExecuteCode = async function (code, id, options) {
+      const result = await runCode.apply(this, arguments);
+      // Only the student's own runs, not cells the extension runs by itself
+      const context = options?.context;
+      if (!context || context === "interactive") recordRun(String(code), id);
+      return result;
+    };
+  })();
+
+  // ---- Mode: each page has one, set in window.CHAT_MODE before this file is
+  // included. The link in the panel opens the other mode's page.
+  const MODES = {
+    student: { label: "Independent", page: "self_guided.html",
+               hint: "Quick help with the data and R code. You decide what to do next." },
+    tutor: { label: "Guided", page: "tutor.html",
+             hint: "Guides you step by step through an analysis, with questions to check your understanding." },
+  };
+  const mode = MODES[window.CHAT_MODE] ? window.CHAT_MODE : "student";
+  const otherMode = mode === "tutor" ? "student" : "tutor";
+  document.getElementById("chat-mode-label").textContent = MODES[mode].label;
+  document.getElementById("chat-mode-hint").textContent = MODES[mode].hint;
+  const otherLink = document.getElementById("chat-mode-other");
+  otherLink.href = MODES[otherMode].page;
+  otherLink.target = "_blank";  // a new tab, so this page and its chat stay open
+  otherLink.textContent = `Switch to ${MODES[otherMode].label}`;
+  otherLink.title = `Opens the ${MODES[otherMode].label === "Guided" ? "LLM-guided" : "Independent"} lesson in a new tab, with a new chat. Run the first code cell there too.`;
+
+  // ---- Tutor welcome. Shown (by the page, not written by Claude) while a Tutor
+  // chat is empty, to start the student on the lesson's path. Its buttons send
+  // a first message for the student. The Tutor prompt in api/plumber.R tells
+  // Claude the student has seen this, so keep the two in step.
+  const tutorWelcome = {
+    intro: "I'll guide you through a regression analysis of Labour Force Survey data, step by step, and ask you a few questions along the way to check your understanding. First, click Run Code in the cell under \"Read the CSV\" on the page to load the data. Then tell me what you'd like to look at, or use a button below.",
+    // Optional: [name, question] pairs, shown as a list under the intro
+    datasets: [],
+    buttons: [
+      ["Explain the data", "Can you briefly explain the Labour Force Survey data?"],
+      ["Suggest a question", "Can you suggest a question I could investigate with this data?"],
+    ],
+  };
+  let welcomeEl = null;
+  function updateTutorWelcome() {
+    const wanted = mode === "tutor" && history.length === 0;
+    if (!wanted) {
+      // Keep it once the chat has started (it's part of what the student saw),
+      // but without its buttons.
+      if (welcomeEl && history.length === 0) welcomeEl.remove();
+      if (welcomeEl) welcomeEl.querySelector(".chat-actions")?.remove();
+      welcomeEl = null;
+      return;
+    }
+    if (welcomeEl) return;
+    welcomeEl = document.createElement("div");
+    welcomeEl.className = "chat-msg assistant chat-welcome";
+    const who = document.createElement("div");
+    who.className = "chat-who";
+    who.textContent = "LLM · Guided mode · Getting started";
+    const body = document.createElement("div");
+    body.className = "chat-text";
+    body.append(tutorWelcome.intro);
+    if (tutorWelcome.datasets.length) {
+      const list = document.createElement("ul");
+      for (const [name, question] of tutorWelcome.datasets) {
+        const item = document.createElement("li");
+        const strong = document.createElement("strong");
+        strong.textContent = name;
+        item.append(strong, `: ${question}`);
+        list.append(item);
+      }
+      body.append(list);
+    }
+    const actions = document.createElement("div");
+    actions.className = "chat-actions";
+    for (const [label, message] of tutorWelcome.buttons) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-sm btn-outline-primary";
+      btn.textContent = label;
+      btn.addEventListener("click", () => {
+        promptEl.value = message;
+        send();
+      });
+      actions.append(btn);
+    }
+    welcomeEl.append(who, body, actions);
+    logEl.append(welcomeEl);
+  }
+  updateTutorWelcome();
+
+  // ---- Resizing (wide screens): drag the left edge, or focus it and use the
+  // arrow keys. The chosen width is remembered in this browser.
+  const panelEl = document.getElementById("chat-panel");
+  const resizeEl = document.getElementById("chat-resize");
+  const MIN_CHAT_WIDTH = 300;
+  const maxChatWidth = () => Math.round(window.innerWidth * 0.7);
+  let chosenWidth = null;
+
+  function setChatWidth(px, remember = true) {
+    const w = Math.round(Math.min(Math.max(px, MIN_CHAT_WIDTH), maxChatWidth()));
+    document.documentElement.style.setProperty("--chat-width", `${w}px`);
+    if (remember) {
+      chosenWidth = w;
+      try { localStorage.setItem("chatWidth", String(w)); } catch (e) {}
+    }
+  }
+  function resetChatWidth() {
+    chosenWidth = null;
+    document.documentElement.style.removeProperty("--chat-width");
+    try { localStorage.removeItem("chatWidth"); } catch (e) {}
+    window.dispatchEvent(new Event("resize"));
+  }
+  try {
+    const saved = Number(localStorage.getItem("chatWidth"));
+    if (saved) setChatWidth(saved);
+  } catch (e) {}
+  // Keep a remembered width within bounds if the window gets smaller
+  window.addEventListener("resize", () => {
+    if (chosenWidth) setChatWidth(chosenWidth, false);
+  });
+
+  resizeEl.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    resizeEl.setPointerCapture(e.pointerId);
+    document.body.classList.add("chat-resizing");
+  });
+  resizeEl.addEventListener("pointermove", (e) => {
+    if (resizeEl.hasPointerCapture(e.pointerId)) setChatWidth(window.innerWidth - e.clientX);
+  });
+  function endResize(e) {
+    if (!document.body.classList.contains("chat-resizing")) return;
+    if (resizeEl.hasPointerCapture(e.pointerId)) resizeEl.releasePointerCapture(e.pointerId);
+    document.body.classList.remove("chat-resizing");
+    // Let the code editors re-fit their new width
+    window.dispatchEvent(new Event("resize"));
+  }
+  resizeEl.addEventListener("pointerup", endResize);
+  resizeEl.addEventListener("pointercancel", endResize);
+  resizeEl.addEventListener("dblclick", resetChatWidth);
+  resizeEl.addEventListener("keydown", (e) => {
+    const step = e.shiftKey ? 80 : 20;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      setChatWidth(panelEl.offsetWidth + (e.key === "ArrowLeft" ? step : -step));
+      window.dispatchEvent(new Event("resize"));
+    }
+  });
+
+  function showPanel() {
+    document.body.classList.remove("chat-hidden");
+    if (!wideScreen.matches) document.body.classList.add("chat-shown");
+    promptEl.focus();
+  }
+  function hidePanel() {
+    if (wideScreen.matches) document.body.classList.add("chat-hidden");
+    document.body.classList.remove("chat-shown");
+  }
+  document.getElementById("chat-open").addEventListener("click", showPanel);
+  document.getElementById("chat-close").addEventListener("click", hidePanel);
+
+  document.getElementById("chat-new").addEventListener("click", () => {
+    history = [];
+    chatId = crypto.randomUUID();
+    chatFullHandled = false;
+    logEl.innerHTML = introHTML;
+    welcomeEl = null;
+    updateTutorWelcome();
+    statusEl.textContent = "";
+    promptEl.focus();
+  });
+
+  // Pull the R code out of ``` fences (several blocks are joined). Only the
+  // code is copied or pasted, never the explanation; "" if there is none.
+  function extractCode(text) {
+    const blocks = [...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1].trimEnd());
+    return blocks.join("\n\n");
+  }
+
+  function pasteIntoYourTurn(text, statusSpan) {
+    // The webR extension keeps its code editors in qwebrEditorInstances;
+    // use the last one inside the "Your turn" section (students can add cells).
+    const section = document.getElementById("your-turn");
+    const editor = (globalThis.qwebrEditorInstances || []).findLast(
+      (ed) => ed && section && section.contains(ed.getContainerDomNode())
+    );
+    if (!editor) {
+      statusSpan.textContent = "The code cell isn't ready yet. Try again in a moment.";
+      return;
+    }
+    const code = extractCode(text);
+    const current = editor.getValue().trim();
+    // Replace the placeholder comment, but keep anything the user has written.
+    const isPlaceholder = current === "" || current === "# Write or paste R code here";
+    editor.setValue(isPlaceholder ? code : `${current}\n\n${code}`);
+    if (!wideScreen.matches) hidePanel();  // on a phone, get the panel out of the way
+    // Focus first: focusing after starting the scroll would cancel it
+    editor.focus();
+    editor.getContainerDomNode().scrollIntoView({ behavior: "smooth", block: "center" });
+    statusSpan.textContent = "Pasted. Click Run Code in the cell to run it.";
+  }
+
+  // Add a message to the log. Text is set with textContent, never as HTML.
+  function addMessage(role, text, replyMode) {
+    const msg = document.createElement("div");
+    msg.className = `chat-msg ${role}`;
+    const who = document.createElement("div");
+    who.className = "chat-who";
+    who.textContent = role === "user" ? "You" : `LLM · ${MODES[replyMode].label} mode`;
+    const body = document.createElement("div");
+    body.className = "chat-text";
+    body.textContent = text;
+    msg.append(who, body);
+
+    // Copy and Paste buttons only for replies that contain R code
+    if (role === "assistant" && extractCode(text)) {
+      const actions = document.createElement("div");
+      actions.className = "chat-actions";
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "btn btn-sm btn-outline-secondary";
+      copyBtn.textContent = "Copy code";
+      const pasteBtn = document.createElement("button");
+      pasteBtn.type = "button";
+      pasteBtn.className = "btn btn-sm btn-outline-secondary";
+      pasteBtn.textContent = 'Paste code into "Your turn" cell';
+      const actionStatus = document.createElement("span");
+      actionStatus.className = "chat-action-status";
+
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(extractCode(text));
+          actionStatus.textContent = "Code copied.";
+        } catch (err) {
+          console.error("Copy failed", err);
+          actionStatus.textContent = "Couldn't copy. Select the text and copy it manually.";
+        }
+      });
+      pasteBtn.addEventListener("click", () => pasteIntoYourTurn(text, actionStatus));
+      actions.append(copyBtn, pasteBtn, actionStatus);
+      msg.append(actions);
+    }
+
+    logEl.append(msg);
+    logEl.scrollTop = logEl.scrollHeight;
+    return msg;
+  }
+
+  function addNotice(text) {
+    const notice = document.createElement("p");
+    notice.className = "chat-notice";
+    notice.textContent = text;
+    logEl.append(notice);
+    logEl.scrollTop = logEl.scrollHeight;
+    return notice;
+  }
+
+  async function send() {
+    const prompt = promptEl.value.trim();
+    if (!prompt || sendEl.disabled) return;
+
+    // The welcome's buttons are only for starting a chat
+    welcomeEl?.querySelector(".chat-actions")?.remove();
+    const userMsg = addMessage("user", prompt);
+    promptEl.value = "";
+    setBusy(true, "The LLM is thinking…");
+    const correlationId = crypto.randomUUID();
+    const messages = [...history, { role: "user", content: prompt }];
+    // Fixed now, in case the mode is switched while Claude is replying
+    const sendMode = mode;
+    // Set when the API says the chat has reached its length limit: "reply"
+    // when this reply filled it, "refused" when the message was turned away
+    let full = null;
+
+    // On failure, keep the message visible but greyed out, and put it back in
+    // the box so the student can try again.
+    function failed(text) {
+      userMsg.classList.add("failed");
+      addNotice(text);
+      if (!promptEl.value) promptEl.value = prompt;
+    }
+
+    try {
+      const resp = await fetch(CLAUDE_API_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          messages,
+          chat_id: chatId,
+          mode: sendMode,
+          // The dataset chosen in the list under "Read the CSV" (DATASETS ids)
+          dataset: document.getElementById("dataset-select")?.value || null,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+
+      if (!resp.ok) {
+        console.error(`LLM request ${correlationId} failed`, resp.status, data);
+        failed(
+          (resp.status === 400 || resp.status === 429) && data.error
+            ? data.error
+            : `Something went wrong. Please try again. (Reference: ${data.reference || correlationId})`
+        );
+        if (data.code === "chat_too_long") full = "refused";
+      } else if (data.refusal) {
+        failed("The LLM declined to answer this message. Try rephrasing it.");
+      } else {
+        let reply = data.text;
+        if (data.truncated) {
+          reply += "\n\n[Response was cut off because it reached the length limit.]";
+        }
+        history = [...messages, { role: "assistant", content: reply }];
+        addMessage("assistant", reply, sendMode);
+        updateTutorWelcome();
+        if (data.chat_full) full = "reply";
+      }
+    } catch (err) {
+      console.error(`LLM request ${correlationId} failed`, err);
+      failed(`Something went wrong. Please try again. (Reference: ${correlationId})`);
+    } finally {
+      setBusy(false);
+      if (full) chatFull(sendMode, full === "refused");
+    }
+  }
+
+  // The chat has reached its length limit. Say so once and, in Tutor mode,
+  // download a summary of the session automatically, so the student keeps a
+  // record of it before starting a new chat. (The Summarize button still works
+  // at any time.)
+  // `told`: the student has already been shown the API's "length limit" message.
+  function chatFull(chatMode, told) {
+    if (chatFullHandled) return;
+    chatFullHandled = true;
+    if (chatMode === "tutor" && history.length) {
+      addNotice(told
+        ? "A summary of your session is being downloaded."
+        : "This chat is now full, so a summary of your session is being downloaded. Click New chat to continue.");
+      summarize();
+    } else if (!told) {
+      addNotice("This chat is now full. Click New chat to continue.");
+    }
+  }
+
+  // ---- Summarize: Claude, with the Tutor prompt, writes a short report on the
+  // chat so far and the code run on the page, with suggestions for what to do
+  // next. The page turns it into a Markdown file and downloads it. The report
+  // isn't shown in the chat or added to the conversation.
+  const REPORT_SECTIONS = [
+    ["did", "What you did"],
+    ["progress", "Where you are"],
+    ["work_on", "Concepts to work on"],
+    ["next_steps", "Next steps"],
+    ["questions", "Questions you could ask next"],
+  ];
+  const asList = (x) => (Array.isArray(x) ? x : x ? [x] : []).map(String);
+
+  // The code to list in the report: runs without an error, and only the last
+  // of any runs with the same code. (Claude still sees every run, errors
+  // included, when writing the report.)
+  function runsForReport(sentRuns) {
+    const ok = sentRuns.filter((run) => !run.error);
+    return ok.filter((run, i) => !ok.slice(i + 1).some((later) => later.code.trim() === run.code.trim()));
+  }
+
+  // The report as Markdown, followed by the code the student ran
+  function reportMarkdown(report, sentRuns, when) {
+    const dataset = document.getElementById("dataset-select")?.selectedOptions[0]?.textContent;
+    const date = when.toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
+    const lines = [
+      "# Session summary",
+      "",
+      `*${document.title.trim()} · ${date}${dataset ? ` · Dataset: ${dataset}` : ""}*`,
+    ];
+    for (const [key, title] of REPORT_SECTIONS) {
+      const value = report[key];
+      lines.push("", `## ${title}`, "");
+      if (Array.isArray(value)) {
+        lines.push(...asList(value).map((item) => `- ${item}`));
+      } else {
+        lines.push(String(value ?? ""));
+      }
+    }
+    const listed = runsForReport(sentRuns);
+    if (listed.length) {
+      lines.push("", "## The code you ran", "", "*Runs that gave an error, and repeats of the same code, are left out.*", "");
+      listed.forEach((run, i) => {
+        const where = run.section ? `, in "${run.section}"` : "";
+        lines.push(`Run ${i + 1}${where}:`, "", "```r", run.code.trimEnd(), "```", "");
+      });
+    }
+    return `${lines.join("\n").trimEnd()}\n`;
+  }
+
+  function downloadFile(name, text) {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.append(link);  // some browsers only download from a link in the page
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // A note in the chat saying where the summary went, in case the student
+  // missed the download or the browser blocked it
+  function addDownloadNotice(name, text) {
+    const notice = addNotice(`Your summary was downloaded as ${name}. `);
+    const again = document.createElement("button");
+    again.type = "button";
+    again.className = "btn btn-link btn-sm p-0 align-baseline";
+    again.textContent = "Download again";
+    again.addEventListener("click", () => downloadFile(name, text));
+    notice.append(again);
+  }
+
+  async function summarize() {
+    if (summaryEl.disabled) return;
+    if (!history.length && !runs.length) {
+      addNotice("There's nothing to summarize yet. Ask the LLM a question or run some code first.");
+      return;
+    }
+
+    setBusy(true, "Writing your summary…");
+    const correlationId = crypto.randomUUID();
+    const sentRuns = [...runs];
+    try {
+      const resp = await fetch(SUMMARY_API_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          messages: history,
+          runs: sentRuns,
+          chat_id: chatId,
+          dataset: document.getElementById("dataset-select")?.value || null,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+
+      if (!resp.ok) {
+        console.error(`Summary request ${correlationId} failed`, resp.status, data);
+        addNotice(
+          (resp.status === 400 || resp.status === 429) && data.error
+            ? data.error
+            : `Couldn't write your summary. Please try again. (Reference: ${data.reference || correlationId})`
+        );
+      } else if (data.refusal) {
+        addNotice("The LLM declined to write a summary of this session.");
+      } else if (!data.report || typeof data.report !== "object") {
+        console.error(`Summary request ${correlationId} returned no report`, data);
+        addNotice(`Couldn't write your summary. Please try again. (Reference: ${correlationId})`);
+      } else {
+        const when = new Date();
+        // Local date and time, e.g. session-summary-2026-11-29-2315.md
+        const time = `${String(when.getHours()).padStart(2, "0")}${String(when.getMinutes()).padStart(2, "0")}`;
+        const name = `session-summary-${when.toLocaleDateString("en-CA")}-${time}.md`;
+        const markdown = reportMarkdown(data.report, sentRuns, when);
+        downloadFile(name, markdown);
+        addDownloadNotice(name, markdown);
+      }
+    } catch (err) {
+      console.error(`Summary request ${correlationId} failed`, err);
+      addNotice(`Couldn't write your summary. Please try again. (Reference: ${correlationId})`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  summaryEl.addEventListener("click", summarize);
+  sendEl.addEventListener("click", send);
+  promptEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      send();
+    }
+  });
+</script>
+```

@@ -1,0 +1,36 @@
+---
+title: "Codebook"
+subtitle: "What the variables in the Labour Force Survey data mean"
+engine: knitr
+# The table is built from Statistics Canada's codebook
+# (Documents/LFS_PUMF_EPA_FGMD_codebook.csv) by _codebook.R when the site is
+# rendered. The same table is in the Variables section of the lesson pages.
+---
+
+The lesson uses the Labour Force Survey public use microdata file (PUMF) for
+September 2026: one row per person, with the variables below. Search for a
+word (such as *wage*, *union* or *province*) to find a variable, and open
+**codes** to see what each value means.
+
+A few things to know before you fit a model:
+
+- `HRLYEARN` (usual hourly wages) is stored **in cents** (two decimals
+  implied): divide by 100 for dollars. It is only recorded for employees.
+- `TENURE` is **months** with the current employer, up to 240.
+- `AGE_12` is a **five-year age group**, not age in years: treat it as a
+  factor.
+- `GENDER` is coded 1 = Men+ and 2 = Women+. Statistics Canada groups
+  non-binary people into these two categories.
+- Many variables are blank (`NA` in R) for people they don't apply to: the
+  *Who it applies to* column says who has a value.
+
+Download the full documentation from Statistics Canada:
+[codebook (Excel)](Documents/LFS_PUMF_EPA_FGMD_codebook_formatted.xlsx){target="_blank"}
+and [user guide (PDF)](Documents/UserGuide_LFS_PUMF_2025_ENG.pdf){target="_blank"}.
+
+```{r}
+#| echo: false
+#| results: asis
+source("_codebook.R")
+cat("```{=html}\n", codebook_html("codebook"), "\n```\n", sep = "")
+```

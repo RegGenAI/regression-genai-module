@@ -1,0 +1,49 @@
+---
+title: "LLM-guided lesson"
+subtitle: "The LLM guides you step by step through a regression analysis"
+format:
+  html:
+    toc: true
+    toc-title: "On this page"
+    toc-location: body
+engine: knitr
+filters:
+  - webr
+# The old lesson address (lfs_webr.html) redirects here
+aliases:
+  - lfs_webr.html
+# The page: the chat panel (_chat.qmd) in LLM-guided mode ("tutor", its
+# internal name in the API and logs), then the lesson (_lesson.qmd).
+# self_guided.qmd (Independent) is the same with the other mode.
+---
+
+```{=html}
+<script>window.CHAT_MODE = "tutor";</script>
+```
+
+{{< include _chat.qmd >}}
+
+In this lesson you'll answer a question with data from Statistics Canada's
+[Labour Force Survey](https://doi.org/10.25318/71M0001X-eng){target="_blank"},
+with a genAI model (an LLM) guiding you. The page runs R in your browser using
+[webR](https://docs.r-wasm.org/webr/latest/){target="_blank"}, so there's
+nothing to install.
+
+How it works:
+
+- Click **Run Code** in the first cell below to load the data.
+- The **Guided** chat panel on the right (on a small screen, tap **Ask the LLM**)
+  guides you through the analysis one step at a time and asks you questions
+  to check your understanding. Try to answer them yourself before asking for
+  the answer.
+- Paste code from the chat into the cell under **Your turn** (the **Paste code**
+  button takes only the R code in the reply, between the ```` ```r ```` and ```` ``` ````
+  lines, not the explanation), run it, and read
+  the output before moving on.
+- Click **Summarize** at any time to download a short report (a Markdown
+  file) on what you've done, with concepts to work on and what to do next.
+
+Prefer to lead the analysis yourself? Use the
+[Independent lesson](self_guided.qmd){target="_blank"} instead.
+
+{{< include _lesson.qmd >}}

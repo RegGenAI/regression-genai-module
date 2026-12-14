@@ -1,0 +1,65 @@
+# The module is a Quarto website: `quarto render` (from this folder) builds
+# every page listed under render: into _site/, which local_test.R serves.
+# Only the pages listed here are rendered, so README.md, the api/ notes and
+# the notebook stay out of the site.
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - warmup.qmd
+    - tutor.qmd
+    - self_guided.qmd
+    - mistakes.qmd
+    - codebook.qmd
+    - working_with_llm.qmd
+  # The data the lesson pages load, and the Statistics Canada documents the
+  # Codebook page offers for download
+  resources:
+    - pub0926.csv
+    - Documents/LFS_PUMF_EPA_FGMD_codebook_formatted.xlsx
+    - Documents/UserGuide_LFS_PUMF_2025_ENG.pdf
+
+website:
+  title: "Linear Regression with GenAI"
+  page-footer:
+    center: |
+      Linear Regression with GenAI · Authors: [Prof. Nathan Taback](https://utstat.utoronto.ca/nathan/){target="_blank"}; Arturo Fuente, MS; Tianyi Pan, PhD · Department of Statistical Sciences, University of Toronto<br>
+      We greatly appreciate funding from CARTE – Cognizant Generative AI Training · Data: Statistics Canada, Labour Force Survey, used under the Statistics Canada Open Licence
+  # Every link in the bar opens in a new tab, so the page a student is on
+  # (e.g. a lesson with its data loaded in R) stays open.
+  navbar:
+    left:
+      - text: Home
+        href: index.qmd
+        target: _blank
+      - text: Slides
+        menu:
+          - text: "Theory and practice (19 slides)"
+            href: slides/regression-theory-and-practice.pdf
+            target: _blank
+          - text: "In practice (13 slides)"
+            href: slides/regression-in-practice.pdf
+            target: _blank
+      - text: Working with an LLM
+        href: working_with_llm.qmd
+        target: _blank
+      - text: Warm-up
+        href: warmup.qmd
+        target: _blank
+      - text: LLM-guided
+        href: tutor.qmd
+        target: _blank
+      - text: Independent
+        href: self_guided.qmd
+        target: _blank
+      - text: Spot the AI's mistake
+        href: mistakes.qmd
+        target: _blank
+      - text: Codebook
+        href: codebook.qmd
+        target: _blank
+
+format:
+  html:
+    include-after-body: _new_tabs.html

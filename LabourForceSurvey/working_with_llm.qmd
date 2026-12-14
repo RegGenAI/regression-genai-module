@@ -1,0 +1,110 @@
+---
+title: "Working with an LLM"
+subtitle: "What an LLM can and can't do for your analysis, and how to check its work"
+# Drawn from Taback (2026, arXiv:2604.02238, revised version submitted), "Generative AI Spotlights the Human Core of
+# Data Science": the novice dilemma, the four kinds of failure, divergence
+# under vague prompts, and prompt-output-prompt (POP) cycles. Linked from the
+# home page (Step 1), the navigation bar, the chat panel and the mistakes page.
+---
+
+An LLM can write R code in seconds, explain output, and suggest what to try
+next. In this module it's there to help you. But it can't tell whether its own
+answer is right for your question. That part is your job, and this page
+explains why.
+
+## You can only catch what you understand
+
+If a calculator says 12 × 17 = 29, you spot the mistake only because you know
+some arithmetic. An LLM is the same: a plausible but wrong analysis is only
+obvious to someone who understands the statistics and the data. The LLM
+extends what you know; it doesn't replace it. That's why the
+[warm-up](warmup.qmd){target="_blank"} asks you to answer on your own first.
+
+## Four kinds of mistakes, from easiest to hardest to catch
+
+| Kind | Example in this lesson | What catches it |
+|---|---|---|
+| **Code** | A function or package that doesn't exist | R: you get an error |
+| **Data** | Treating `HRLYEARN` as dollars when it's in cents; keeping people who have no wage | The [codebook](codebook.qmd){target="_blank"}, and looking at the data |
+| **Method** | Treating `AGE_12` (age groups) as a number; a model that doesn't fit the question | Statistical reasoning |
+| **Interpretation** | Saying "tenure *increases* wages"; reading "significant" as "important"; using the wrong units | Statistical reasoning, and knowing the subject |
+
+Code mistakes announce themselves. The others don't: the code runs, the output
+looks normal, and the explanation sounds confident. As LLMs improve, the
+remaining mistakes are mostly of the last two kinds. In one recent benchmark,
+about three quarters of LLM failures on statistics questions were wrong methods
+or wrong interpretations, not coding errors (Zhu et al., 2026).
+
+## What the LLM can't decide for you
+
+Some decisions are yours, and if your prompt leaves them out, the LLM guesses:
+
+- **The question:** what exactly are you estimating, and for whom? This
+  lesson looks at employees with a wage.
+- **What else to account for:** for example, age, since older workers have
+  longer tenure and different wages.
+- **Effect or association:** what can survey data like this support?
+- **How you'll judge the evidence:** which significance level, and is a
+  difference big enough to matter?
+- **Who the results are for,** and what they need to know.
+
+Different guesses lead to different answers. In one study, AI analysts given
+the same data and the same vague question reached p-values of 0.028 in one run
+and 0.696 in another, which point to opposite conclusions (Bertran et al.,
+2026). The slides show the same thing with a vague prompt and a specific one.
+
+## It sounds sure, and it tends to agree with you
+
+An LLM rarely says "I'm not sure". It may go along with a wrong idea in your
+question, and it usually won't raise a problem you didn't ask about. In one
+test, an LLM fitted a regression of household food spending on income and
+reported clean results. It mentioned that the spread of the residuals grew
+with income only after it was asked to check (Taback, 2026). It knew how
+to check, but only the person asking knew to ask.
+
+## How to work with it: prompt, read, prompt again
+
+Treat its answer like work from a classmate that you're reviewing, not like
+the answer key.
+
+**Before you ask:**
+
+- What's my question, in one sentence?
+- Which variables, in which units? Check the
+  [codebook](codebook.qmd){target="_blank"}.
+- What do I want to see: code, a number with a confidence interval, a plot?
+
+**After it answers:**
+
+- Does the code run, and does it use the right variables?
+- Do the numbers make sense, given the plot, the units and common sense?
+- Does the explanation answer *my* question, in the right words
+  (association, not effect)?
+- What should I check next? Then ask for that.
+
+Most good analyses take several rounds of this. Each time, you decide what to
+check.
+
+## The same prompt can give a different answer next time
+
+LLM replies vary from one try to the next and between versions. Keep the code
+you actually ran and its output. Those, not the chat, are your results.
+
+---
+
+**Practise:** [Spot the AI's mistake](mistakes.qmd){target="_blank"} has eight
+LLM replies, each with one of these kinds of mistakes.
+
+**Further reading:**
+
+- Bertran, M., Fogliato, R., & Wu, Z. S. (2026). Many AI analysts, one
+  dataset: Navigating the agentic data science multiverse. *Proceedings of the
+  National Academy of Sciences, 123*(29), e2606495123.
+  <https://doi.org/10.1073/pnas.2606495123>{target="_blank"}
+- Zhu, Y., Ding, Y., Lai, P., Wang, L., Jing, B., & Chen, G. (2026).
+  StatABench: Dataset and framework for evaluating statistical analysis
+  capabilities of LLMs. *arXiv*.
+  <https://doi.org/10.48550/arXiv.2606.22977>{target="_blank"}
+- Taback, N. (2026). Generative AI spotlights the human core of data
+  science: Implications for education. Submitted; an earlier version is on
+  arXiv: <https://arxiv.org/abs/2604.02238>{target="_blank"}

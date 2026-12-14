@@ -1,0 +1,328 @@
+<!-- The lesson (loading the data, the variables, the student's own code cells),
+     shared by tutor.qmd and self_guided.qmd. Not a page itself. -->
+
+## Read the CSV
+
+Click **Run Code** in the cell below to read the Labour Force Survey data into
+R as `dat`.
+
+```{=html}
+<div id="dataset-picker" class="mb-3">
+  <label for="dataset-select" class="form-label fw-semibold">Dataset</label>
+  <select id="dataset-select" class="form-select" style="max-width: 32rem"></select>
+  <p id="dataset-question" class="fw-semibold mt-2 mb-0" hidden></p>
+  <div id="dataset-status" class="form-text" aria-live="polite"></div>
+</div>
+
+<!-- webR can't see files on the web server directly, so the page fetches the
+     chosen CSV and copies it into webR's virtual file system, then points the
+     cell below at it. -->
+<script type="module">
+  // To add a dataset: put its CSV in this folder, list it under
+  // `resources:` in _quarto.yml, and add an entry here. `code` is
+  // what the first cell runs; `variables` fills the table under "Variables".
+  //
+  // Only the datasets listed in PAGE_DATASETS are offered. With just one, the
+  // Dataset list is hidden. To offer the others again, add their ids here and
+  // to PAGE_DATASETS in api/plumber.R (which tells the tutor what students can
+  // use), and update the text under "Read the CSV" and "Variables" and the
+  // Tutor welcome (tutorWelcome above).
+  const PAGE_DATASETS = ["lfs"];
+
+  // The False Positive Psychology files (Simmons, Nelson & Simonsohn, 2011)
+  // have a row of descriptions above the variable names, hence skip = 1.
+  const fppCode = (file, subsetComment, subsetCode) =>
+    `# Row 1 of the file describes each variable; row 2 has the names\n` +
+    `dat <- read.csv("${file}", skip = 1)\n` +
+    `# ${subsetComment}\n` +
+    `dat <- subset(dat, ${subsetCode})\ndim(dat)`;
+  const fppVariables = (controlSong) => [
+    ["aged", "Age in days, from the participant's self-reported birthday"],
+    ["dad", "Father's age today, in years (or what it would be)"],
+    ["mom", "Mother's age today, in years (or what it would be)"],
+    ["female", "Participant is a woman (1 = yes, 0 = no)"],
+    ["root", "Correctly answered the square root of 100 (1 = yes, 0 = no)"],
+    ["bird", "How likely they would be to use a 30% discount for dining between 4 pm and 6 pm (1 = very unlikely … 7 = very likely)"],
+    ["political", "Political views (1 = very liberal, 2 = liberal, 3 = centrist, 4 = conservative, 5 = very conservative)"],
+    ["quarterback", "Guess at last year's quarterback of the year in Canada (1 = Dalton Bell, 2 = Daryll Clark, 3 = Jarious Jackson, 4 = Frank Wilczynski)"],
+    ["olddays", "How often they have called part of their past \"the good old days\" (11 = never, 12 = almost never, 13 = sometimes, 14 = often, 15 = very often)"],
+    ["potato", "Assigned to listen to \"Hot Potato\" (1 = yes, 0 = no)"],
+    ["when64", "Assigned to listen to \"When I'm Sixty-Four\" (1 = yes, 0 = no)"],
+    [controlSong, "Assigned to listen to \"Kalimba\", the control song (1 = yes, 0 = no)"],
+    ["feelold", "How old they feel (1 = very young, 2 = young, 3 = neither young nor old, 4 = old, 5 = very old)"],
+    ["computer", "\"Computers are complicated machines\" (1 = strongly disagree … 5 = strongly agree)"],
+    ["diner", "How much they think they would like the food at a diner tonight (1 = dislike extremely … 9 = like extremely)"],
+    ["cond", "Condition: the song they were assigned (\"potato\", \"64\" or \"control\")"],
+    ["aged365", "Age in years (aged / 365)"],
+  ];
+
+  const DATASETS = [
+    {
+      id: "lfs",
+      label: "Labour Force Survey, September 2026",
+      file: "pub0926.csv",
+      code: `dat <- read.csv("pub0926.csv")\ndim(dat)`,
+      // The table under "Variables" is the codebook (#codebook-lfs below)
+      codebook: "codebook-lfs",
+      variablesNote: "HRLYEARN (hourly wages) is in cents: divide by 100 for dollars. TENURE is in months. AGE_12 is a five-year age group, not age in years. The Codebook page (in the menu bar) has the same table and the full Statistics Canada documentation.",
+    },
+    {
+      id: "fpp1",
+      label: "False Positive Psychology, Study 1",
+      file: "False_Positive_Psychology_Study1.csv",
+      question: "Study 1: Can a children’s song make people feel older?",
+      code: fppCode(
+        "False_Positive_Psychology_Study1.csv",
+        "Study 1 uses only participants who didn't hear \"When I'm Sixty-Four\"",
+        "when64 == 0"
+      ),
+      variables: fppVariables("kalimba"),
+    },
+    {
+      id: "fpp2",
+      label: "False Positive Psychology, Study 2",
+      file: "False_Positive_Psychology_Study2.csv",
+      question: "Study 2: Can a Beatles song make people actually younger?",
+      code: fppCode(
+        "False_Positive_Psychology_Study2.csv",
+        "Study 2 uses only participants who didn't hear \"Hot Potato\"",
+        "potato == 0"
+      ),
+      variables: fppVariables("kaimba"),
+      variablesNote: "In this file the Kalimba column is spelled kaimba.",
+    },
+    {
+      // From the mverse R package (version 0.2.3), saved as CSV. Variable
+      // descriptions are from its reference page:
+      // https://mverseanalysis.github.io/mverse/reference/hurricane.html
+      id: "hurricane",
+      label: "Atlantic hurricanes in the U.S., 1950–2012",
+      file: "hurricane.csv",
+      question: "Are hurricanes with female names deadlier than hurricanes with male names?",
+      code: `dat <- read.csv("hurricane.csv")\ndim(dat)`,
+      variables: [
+        ["Year", "Year in which the hurricane landed on U.S."],
+        ["Name", "Name of the hurricane."],
+        ["MasFem", "Femininity index of the hurricane name collected by Jung et al. (1 - very masculine; 11 - very feminine)."],
+        ["MinPressure_before", "Minimum pressure of the hurricane at the time of landfall in the U.S. (original)."],
+        ["Minpressure_Updated_2014", "Minimum pressure of the hurricane at the time of landfall in the U.S. (updated)."],
+        ["Gender_MF", "Gender indicator for the hurricane name based on MasFem index (1 - MasFem > 6; 0 otherwise)."],
+        ["Category", "Hurricane category on a scale of 1 to 5, with 5 being the most severe."],
+        ["alldeaths", "Number of fatalities."],
+        ["NDAM", "Normalized damage in 2013 U.S. million dollars."],
+        ["Elapsed.Yrs", "Time since hurricane."],
+        ["Source", "Source from where the data was gathered."],
+        ["HighestWindSpeed", "Maximum wind speed."],
+        ["MasFem_MTUrk", "Femininity index of the hurricane name collected by Simonsohn et al."],
+        ["NDAM15", "Normalized damage in 2015 U.S. million dollars."],
+      ],
+      variablesNote:
+        "Data from Jung et al. (2014), \"Female hurricanes are deadlier than male hurricanes\" (PNAS), " +
+        "with extra data from Simonsohn et al. (2020), \"Specification curve analysis\" (Nature Human Behaviour). " +
+        "Jung et al. left out hurricanes Katrina and Audrey as outliers; they are included here. " +
+        "NDAM is missing for 2 hurricanes and Elapsed.Yrs for 1.",
+    },
+  ];
+
+  const shownDatasets = DATASETS.filter((d) => PAGE_DATASETS.includes(d.id));
+  const selectEl = document.getElementById("dataset-select");
+  const statusEl = document.getElementById("dataset-status");
+  const variablesEl = document.getElementById("dataset-variables");
+  const questionEl = document.getElementById("dataset-question");
+
+  // Build the variable table with textContent, so nothing is parsed as HTML
+  function showVariables(d) {
+    variablesEl.replaceChildren();
+    for (const el of document.querySelectorAll("[id^='codebook-']")) {
+      el.hidden = el.id !== d.codebook;
+    }
+    if (d.variables) {
+      const table = document.createElement("table");
+      table.className = "table table-sm table-striped";
+      const head = table.createTHead().insertRow();
+      for (const h of ["Variable", "Description"]) {
+        const th = document.createElement("th");
+        th.textContent = h;
+        head.append(th);
+      }
+      const body = table.createTBody();
+      for (const [name, desc] of d.variables) {
+        const row = body.insertRow();
+        const code = document.createElement("code");
+        code.textContent = name;
+        row.insertCell().append(code);
+        row.insertCell().textContent = desc;
+      }
+      variablesEl.append(table);
+    }
+    if (d.variablesNote) {
+      const p = document.createElement("p");
+      p.textContent = d.variablesNote;
+      variablesEl.append(p);
+    }
+  }
+  const loaded = new Set();  // files already copied into webR
+
+  for (const d of shownDatasets) {
+    selectEl.add(new Option(d.label, d.id));
+  }
+  // The list stays in the page (hidden) so the chat can still read which
+  // dataset is in use
+  if (shownDatasets.length === 1) {
+    for (const el of document.querySelectorAll("#dataset-picker label, #dataset-select")) el.hidden = true;
+  }
+  try {
+    const saved = localStorage.getItem("dataset");
+    if (shownDatasets.some((d) => d.id === saved)) selectEl.value = saved;
+  } catch (e) {}
+
+  async function webRReady() {
+    while (!globalThis.qwebrInstance) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    await globalThis.qwebrInstance;
+  }
+
+  // The first code cell in this section, once its editor has been created
+  async function loadCellEditor() {
+    const section = document.getElementById("read-the-csv");
+    for (;;) {
+      const editor = (globalThis.qwebrEditorInstances || []).find(
+        (ed) => ed && section.contains(ed.getContainerDomNode())
+      );
+      if (editor) return editor;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+
+  async function useDataset(id) {
+    const d = DATASETS.find((x) => x.id === id);
+    try { localStorage.setItem("dataset", id); } catch (e) {}
+    showVariables(d);
+    questionEl.textContent = d.question || "";
+    questionEl.hidden = !d.question;
+    selectEl.disabled = true;
+    statusEl.textContent = `Loading ${d.file}…`;
+    try {
+      if (!loaded.has(d.file)) {
+        const resp = await fetch(d.file);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = new Uint8Array(await resp.arrayBuffer());
+        await webRReady();
+        await globalThis.mainWebR.FS.writeFile(`/home/web_user/${d.file}`, data);
+        loaded.add(d.file);
+      }
+      const editor = await loadCellEditor();
+      editor.setValue(d.code);
+      statusEl.textContent = `Ready: click Run Code below to read ${d.file} into R.`;
+    } catch (err) {
+      console.error(`Couldn't load ${d.file}`, err);
+      statusEl.textContent = shownDatasets.length > 1
+        ? `${d.file} isn't available yet. Choose another dataset.`
+        : `${d.file} couldn't be loaded. Reload the page to try again.`;
+    } finally {
+      selectEl.disabled = false;
+    }
+  }
+
+  selectEl.addEventListener("change", () => useDataset(selectEl.value));
+  useDataset(selectEl.value);
+</script>
+```
+
+```{webr-r}
+dat <- read.csv("pub0926.csv")
+dim(dat)
+```
+
+Let's look at the first three rows using the `head()` function.
+
+```{webr-r}
+head(dat, n = 3)
+```
+
+## Variables
+
+What the variables in the data mean.
+
+```{=html}
+<div id="dataset-variables"></div>
+```
+
+```{r}
+#| echo: false
+#| results: asis
+# The LFS codebook table (built by _codebook.R from Statistics Canada's
+# codebook), shown by showVariables() when the LFS data is chosen
+source("_codebook.R")
+cat("```{=html}\n<div id=\"codebook-lfs\" hidden>",
+    codebook_html("lesson-codebook"), "</div>\n```\n", sep = "")
+```
+
+
+
+## Your turn
+
+Write or paste your own R code here, then click **Run Code**.
+The data is already loaded as `dat` once you've run the first cell above.
+Click **Add code cell** for another cell. Code pasted from the chat goes into
+the last cell.
+
+```{webr-r}
+# Write or paste R code here
+
+```
+
+```{=html}
+<div id="your-turn-cells"></div>
+<button id="add-cell" type="button" class="btn btn-outline-primary btn-sm mt-2">+ Add code cell</button>
+
+<script type="module">
+  // Adds a code cell by building it the same way the webR extension builds
+  // the cells written in this file, with the options of the cell above.
+  const PLACEHOLDER = "# Write or paste R code here\n";
+  const section = document.getElementById("your-turn");
+  const cellsEl = document.getElementById("your-turn-cells");
+
+  function addCell() {
+    const template = qwebrCellDetails.find((c) =>
+      section.contains(document.getElementById(`qwebr-insertion-location-${c.id}`))
+    );
+    const id = Math.max(...qwebrCellDetails.map((c) => c.id)) + 1;
+    const cell = { id, code: PLACEHOLDER, options: { ...template.options, label: `your-turn-${id}` } };
+    qwebrCellDetails.push(cell);  // so the next cell gets a new id
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "mt-3";
+    const location = document.createElement("div");
+    location.id = `qwebr-insertion-location-${id}`;
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "your-turn-remove btn btn-link btn-sm text-secondary p-0";
+    removeBtn.textContent = "Remove this cell";
+    wrapper.append(location, removeBtn);
+    cellsEl.append(wrapper);
+
+    qwebrCreateHTMLElement(cell);
+    qwebrCreateMonacoEditorInstance(cell);
+
+    // A new cell starts as "Loading webR..."; match the other cells instead
+    const runBtn = document.getElementById(`qwebr-button-run-${id}`);
+    const otherRunBtn = section.querySelector(".qwebr-button-run");
+    runBtn.innerHTML = otherRunBtn.innerHTML;
+    runBtn.disabled = otherRunBtn.disabled;
+
+    removeBtn.addEventListener("click", () => {
+      const i = qwebrEditorInstances.findIndex((ed) => ed && ed.__qwebrCounter === id);
+      if (i !== -1) {
+        qwebrEditorInstances[i].dispose();
+        delete qwebrEditorInstances[i];
+      }
+      wrapper.remove();
+    });
+  }
+
+  document.getElementById("add-cell").addEventListener("click", addCell);
+</script>
+```
+

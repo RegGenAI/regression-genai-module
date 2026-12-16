@@ -1,0 +1,25 @@
+# Settings shared by the two HTML (revealjs) slide decks in this folder,
+# regression-theory-and-practice.qmd and regression-in-practice.qmd. Their
+# text follows the Beamer decks in ../Documentation (combined-slides,
+# lecture-slides), slide for slide, so the slide numbers match the PDFs:
+# the tutor (api/slide_material.md, built from the LaTeX) and the activity
+# pages (_activity.R) refer to slides by these numbers. If you change a deck,
+# change both versions.
+# One author line with one affiliation, as on the PDF title page
+author: "Prof. Nathan Taback; Arturo Fuente, MS; Tianyi Pan, PhD"
+institute: "Department of Statistical Sciences, University of Toronto"
+format:
+  revealjs:
+    theme: [default, slides.scss]
+    width: 1280
+    height: 720
+    margin: 0.04
+    center: false
+    progress: true
+    slide-number: true
+    # Slide n is at #/n (the title slide is #/0), as _activity.R links them
+    hash-type: number
+    footer: "[Linear Regression with GenAI](../index.html)"
+    include-after-body: _slide_number.html
+    html-math-method: mathjax
+    menu: true

@@ -2,13 +2,17 @@
 title: "Spot the AI's mistake"
 subtitle: "After class: find the statistical mistake in each AI reply"
 engine: knitr
+# webR runs the general assistant's R code in the "Try a vague prompt" section
+filters:
+  - webr
 # The examples come from content/ai_mistakes.yml (edit them there, then
 # re-render). Each shows a student's request and an AI reply with one planted
 # mistake; the student writes what's wrong, their answer is saved anonymously
 # (/activity/save in api/plumber.R), and then the page shows the mistake and
 # the model answer. No AI is used for these. The last section, "Try a vague
 # prompt", sends prompts to a deliberately uninformed assistant (mode "plain"
-# in api/plumber.R) to show what it has to guess.
+# in api/plumber.R) to show what it has to guess; the student runs its code
+# on the LFS data in the R cells there (webR).
 ---
 
 ```{=html}
@@ -32,6 +36,11 @@ engine: knitr
   .plain-reply { white-space: pre-wrap; font-family: var(--bs-font-monospace, monospace); font-size: .85rem;
                  background: rgba(0, 0, 0, .03); border-radius: .5rem; padding: .75rem 1rem; }
   #mistakes-progress { font-weight: 600; }
+  .activity-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+  .redo-link { font-size: .9rem; }
+  .vague-run { display: none; margin-top: 1rem; }
+  .vague-run.shown { display: block; }
+  .vague-run h3 { font-size: 1rem; font-weight: 600; margin: 0 0 .4rem; }
 </style>
 ```
 
@@ -41,8 +50,8 @@ but it contains **one statistical mistake** of the kind the slides warn about.
 Your job is to find it.
 
 **The examples refer to the results and figures in the slides**, so have
-either deck open while you work ([theory and practice](slides/regression-theory-and-practice.pdf){target="_blank"}
-or [in practice](slides/regression-in-practice.pdf){target="_blank"}).
+either deck open while you work ([theory and practice](slides/regression-theory-and-practice.html){target="slides"}
+or [in practice](slides/regression-in-practice.html){target="slides"}).
 Each explanation links to the slides that cover it, and says which of the
 four kinds of mistake in [Working with an LLM](working_with_llm.qmd){target="_blank"}
 it is. None are code mistakes: R catches those for you.
@@ -53,7 +62,12 @@ no grade. Your answers are saved anonymously (no names or usernames) to help
 improve the module and to show your instructor which mistakes are hard to
 spot. Your answers are also kept in this browser.
 
-[0 of 8 done]{#mistakes-progress}
+```{=html}
+<div class="activity-bar">
+  <span id="mistakes-progress">0 of 8 done</span>
+  <button id="start-over" type="button" class="btn btn-outline-secondary btn-sm">Start over</button>
+</div>
+```
 
 ```{r}
 #| echo: false
@@ -85,14 +99,34 @@ for (i in seq_along(items)) {
 How much an AI gets right depends a lot on your prompt. Here you'll see what
 a **general AI assistant**, one that knows nothing about this course, the
 data or the page (unlike the chats in the lessons), does with a vague
-request. It's the vague prompt from the slides (slide
-[18](slides/regression-theory-and-practice.pdf#page=19){target="_blank"} of
+request. Like most AI chats, it **can't see your data or run code**: it
+writes the code, and **you run it** here, on the real LFS data, to see
+whether it works and what it gives. It's the vague prompt from the slides (slide
+[18](slides/regression-theory-and-practice.html#/18){target="slides"} of
 the theory and practice deck, slide
-[12](slides/regression-in-practice.pdf#page=13){target="_blank"} of the in
+[12](slides/regression-in-practice.html#/12){target="slides"} of the in
 practice deck). You can edit it before sending.
 
 ```{=html}
-<div id="vague-exercise"></div>
+<div id="vague-step1"></div>
+```
+
+::: {#vague-run-1 .vague-run}
+### Run the assistant's code
+
+The LFS data is loaded as `dat`, as in the lessons. Click **Put its code in
+the R cell** above, then **Run Code**. If the code uses another name for the
+file, the data or a column, that's one of the assistant's guesses: the error
+message tells you which.
+
+```{webr-r}
+dat <- read.csv("pub0926.csv")
+dim(dat)
+```
+:::
+
+```{=html}
+<div id="vague-step2"></div>
 ```
 
 ::: {#vague-model .mistake-answer}
@@ -119,6 +153,26 @@ it hasn't computed.
 Then you still **verify**: does the answer match the plot, the units and
 common sense? Send it to the same assistant below to compare.
 :::
+
+```{=html}
+<div id="vague-step3"></div>
+```
+
+::: {#vague-run-2 .vague-run}
+### Run the code for the specific prompt
+
+Click **Put its code in the R cell** above, then **Run Code**, and check the
+output: the coefficient, its confidence interval and the residual plots.
+
+```{webr-r}
+dat <- read.csv("pub0926.csv")
+dim(dat)
+```
+:::
+
+```{=html}
+<div id="vague-restart"></div>
+```
 
 ```{=html}
 <script>
@@ -207,6 +261,20 @@ common sense? Send it to the same assistant below to compare.
           href: next ? `#${next.id}` : "#try-a-vague-prompt",
           textContent: next ? "Next example" : "Next: try a vague prompt" }));
       }
+      // Redo: clear this example's answer and try it again
+      if (state.done && !busy) {
+        const redo = el("button", { type: "button", className: "redo-link btn btn-link p-0 mt-2",
+                                    textContent: "Redo this example" });
+        redo.addEventListener("click", () => {
+          if (!confirm("Clear your answer to this example and try it again?")) return;
+          for (const k of Object.keys(state)) delete state[k];
+          save();
+          itemEl.querySelector(".mistake-next")?.remove();
+          render();
+          updateProgress();
+        });
+        widget.append(el("div", {}, redo));
+      }
     }
 
     async function finish() {
@@ -226,11 +294,28 @@ common sense? Send it to the same assistant below to compare.
   });
   updateProgress();
 
+  // "Start over" clears every answer kept in this browser. Answers already
+  // saved stay in the anonymous records; the results report uses each
+  // student's latest answer.
+  document.getElementById("start-over").addEventListener("click", () => {
+    if (!confirm("Clear all your answers on this page and start again?")) return;
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    location.reload();
+  });
+
   // ---- Try a vague prompt: the "plain" assistant, then the student's list of
-  // what it had to guess, then the specific prompt to compare
-  const vagueEl = document.getElementById("vague-exercise");
+  // what it had to guess, then the specific prompt to compare. After each
+  // reply the student can put its R code in an R cell (webR) and run it on
+  // the LFS data, since the assistant can't see the data or run code.
+  const step1El = document.getElementById("vague-step1");
+  const step2El = document.getElementById("vague-step2");
+  const step3El = document.getElementById("vague-step3");
+  const run1El = document.getElementById("vague-run-1");
+  const run2El = document.getElementById("vague-run-2");
+  const restartEl = document.getElementById("vague-restart");
   const modelEl = document.getElementById("vague-model");
-  const vState = store["vague-prompt"] || (store["vague-prompt"] = {});
+  const DATA_FILE = "pub0926.csv";
+  let vState = store["vague-prompt"] || (store["vague-prompt"] = {});
   if (vState.prompt === undefined) vState.prompt = VAGUE_PROMPT;
   // A reply saved for an earlier version of the specific prompt is dropped, so
   // the student can send the current one
@@ -246,29 +331,95 @@ common sense? Send it to the same assistant below to compare.
     return data.text;
   }
 
+  // The R code in a reply: the ``` blocks marked r (or not marked). Code in
+  // another language is reported, not run.
+  function replyCode(text) {
+    const blocks = [...(text || "").matchAll(/```([^\n]*)\n([\s\S]*?)```/g)];
+    const r = blocks.filter((m) => /^\s*(r|R|\{r\})?\s*$/.test(m[1])).map((m) => m[2].trimEnd());
+    return { code: r.join("\n\n"), other: blocks.length > r.length };
+  }
+
+  // webR can't see files on the web server, so the data file is fetched and
+  // copied into webR's file system once, the first time an R cell is shown
+  let dataReady = null;
+  function loadData() {
+    dataReady ??= (async () => {
+      const resp = await fetch(DATA_FILE);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const bytes = new Uint8Array(await resp.arrayBuffer());
+      while (!globalThis.qwebrInstance) await new Promise((r) => setTimeout(r, 100));
+      await globalThis.qwebrInstance;
+      await globalThis.mainWebR.FS.writeFile(`/home/web_user/${DATA_FILE}`, bytes);
+    })();
+    dataReady.catch((e) => { console.error(`Couldn't load ${DATA_FILE}`, e); dataReady = null; });
+    return dataReady;
+  }
+  function cellEditor(runEl) {
+    return (globalThis.qwebrEditorInstances || []).find((ed) => ed && runEl.contains(ed.getContainerDomNode()));
+  }
+  function showRun(runEl, shown) {
+    runEl.classList.toggle("shown", shown);
+    if (shown) {
+      loadData();
+      cellEditor(runEl)?.layout();  // the editor was created while hidden
+    }
+  }
+
+  // The reply, then a button that puts its R code in the R cell below it
+  function replyBlock(label, text, runEl) {
+    const box = el("div", {}, el("div", { className: "mistake-label", textContent: label }),
+                   el("div", { className: "plain-reply", textContent: text }));
+    const { code, other } = replyCode(text);
+    if (!code) {
+      box.append(status(other
+        ? "This reply's code isn't R, so it can't be run here. That's a guess too: you didn't say which language."
+        : "This reply has no code to run. What would you need to ask for to get some?"));
+      return box;
+    }
+    const note = el("span", { className: "activity-status ms-2" });
+    const btn = el("button", { type: "button", className: "btn btn-outline-primary btn-sm mt-2",
+                               textContent: "Put its code in the R cell" });
+    btn.addEventListener("click", async () => {
+      const editor = cellEditor(runEl);
+      if (!editor) { note.textContent = "The R cell isn't ready yet. Try again in a moment."; return; }
+      note.textContent = "Loading the data…";
+      try { await loadData(); } catch (e) {
+        note.textContent = "The data couldn't be loaded. Reload the page to try again."; return;
+      }
+      editor.setValue(`# The LFS data, as in the lessons\ndat <- read.csv("${DATA_FILE}")\n\n` +
+                      `# The assistant's code\n${code}\n`);
+      editor.focus();
+      editor.getContainerDomNode().scrollIntoView({ behavior: "smooth", block: "center" });
+      note.textContent = "Done. Click Run Code in the cell.";
+    });
+    box.append(btn, note);
+    return box;
+  }
+
   function renderVague(message = "", isError = false, where = 1) {
-    vagueEl.replaceChildren();
     const msg = (n) => (message && where === n ? [status(message, isError)] : []);
+    for (const node of [step1El, step2El, step3El, restartEl]) node.replaceChildren();
 
     // 1. Send the vague prompt
     const step1 = el("div", { className: "activity-step" }, el("h3", { textContent: "1. Send the prompt" }),
       textInput(vState.prompt, (v) => { vState.prompt = v; save(); }, !!vState.reply || vBusy, 2));
+    step1El.append(step1);
+    showRun(run1El, !!vState.reply);
+    showRun(run2El, !!(vState.done && vState.specificReply));
+    modelEl.style.display = vState.done ? "block" : "";
     if (!vState.reply) {
       const send = el("button", { type: "button", className: "btn btn-primary mt-2", disabled: vBusy,
                                   textContent: "Send to a general assistant" });
       send.addEventListener("click", sendVague);
       step1.append(send, ...msg(1));
-      vagueEl.append(step1);
       return;
     }
-    step1.append(el("div", { className: "mistake-label", textContent: "The general assistant replied:" }),
-                 el("div", { className: "plain-reply", textContent: vState.reply }));
-    vagueEl.append(step1);
+    step1.append(replyBlock("The general assistant replied:", vState.reply, run1El));
 
     // 2. What did it have to guess?
     const step2 = el("div", { className: "activity-step" },
       el("h3", { textContent: "2. What did the assistant have to guess?" }),
-      el("p", { textContent: "List the decisions it made for you, or left out, that you would need to make yourself. Think about the data, the units, the model and the wording." }),
+      el("p", { textContent: "List the decisions it made for you, or left out, that you would need to make yourself. Think about the data, the units, the model and the wording. If you ran its code, what happened?" }),
       textInput(vState.answer, (v) => { vState.answer = v; save(); }, vState.done || vBusy, 4));
     if (!vState.done) {
       const btn = el("button", { type: "button", className: "btn btn-primary mt-2", disabled: vBusy,
@@ -277,15 +428,14 @@ common sense? Send it to the same assistant below to compare.
       step2.append(btn);
     }
     step2.append(...msg(2));
-    vagueEl.append(step2);
+    step2El.append(step2);
+    restartEl.append(restartLink());
     if (!vState.done) return;
 
     // 3. The explanation (in the page, shown now) and the specific prompt
-    modelEl.style.display = "block";
     const step3 = el("div", { className: "activity-step" }, el("h3", { textContent: "3. Compare with the specific prompt" }));
     if (vState.specificReply) {
-      step3.append(el("div", { className: "mistake-label", textContent: "The general assistant replied to the specific prompt:" }),
-                   el("div", { className: "plain-reply", textContent: vState.specificReply }),
+      step3.append(replyBlock("The general assistant replied to the specific prompt:", vState.specificReply, run2El),
                    el("p", { className: "mt-2", textContent: "Which decisions did the specific prompt settle? What would you still check before trusting either answer?" }));
     } else {
       const btn = el("button", { type: "button", className: "btn btn-outline-primary", disabled: vBusy,
@@ -294,12 +444,21 @@ common sense? Send it to the same assistant below to compare.
       step3.append(btn);
     }
     step3.append(...msg(3));
-    modelEl.after(step3);
-    vagueEl._step3 = step3;
+    step3El.append(step3);
   }
-  function rerender(...args) {
-    vagueEl._step3?.remove();
-    renderVague(...args);
+  const rerender = renderVague;
+
+  // Start this part again: the prompt, the replies and the answer are cleared
+  function restartLink() {
+    const btn = el("button", { type: "button", className: "redo-link btn btn-link p-0 mt-3",
+                               disabled: vBusy, textContent: "Start this part again" });
+    btn.addEventListener("click", () => {
+      if (!confirm("Clear the replies and your answer in this part and start it again?")) return;
+      vState = store["vague-prompt"] = { prompt: VAGUE_PROMPT };
+      save();
+      rerender();
+    });
+    return btn;
   }
 
   async function sendVague() {

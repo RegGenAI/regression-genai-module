@@ -30,6 +30,8 @@ engine: knitr
   .warmup-status { font-size: .9rem; color: var(--bs-secondary-color, #6c757d); }
   .warmup-status.error { color: var(--bs-danger, #dc3545); }
   #warmup-progress { font-weight: 600; }
+  .activity-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+  .redo-link { font-size: .9rem; }
 </style>
 ```
 
@@ -38,8 +40,8 @@ key ideas the lesson relies on, and some show why you need to understand them
 yourself rather than trust an AI's answer.
 
 **The questions refer to the results and figures in the slides**, so have
-either deck open while you answer ([theory and practice](slides/regression-theory-and-practice.pdf){target="_blank"}
-or [in practice](slides/regression-in-practice.pdf){target="_blank"}).
+either deck open while you answer ([theory and practice](slides/regression-theory-and-practice.html){target="slides"}
+or [in practice](slides/regression-in-practice.html){target="slides"}).
 Each question links to the slides that cover it. The
 [codebook](codebook.qmd){target="_blank"} says what each variable means.
 
@@ -57,7 +59,12 @@ to help improve the module and to show your instructor which ideas the class
 finds hard. Please don't include personal information. Your answers are also
 kept in this browser, so you can come back to them.
 
-[0 of 6 done]{#warmup-progress}
+```{=html}
+<div class="activity-bar">
+  <span id="warmup-progress">0 of 6 done</span>
+  <button id="start-over" type="button" class="btn btn-outline-secondary btn-sm">Start over</button>
+</div>
+```
 
 ```{r}
 #| echo: false
@@ -224,6 +231,21 @@ for (i in seq_along(items)) {
                                   textContent: "Next question" }));
         }
       }
+
+      // Redo: clear this question's answers and start it again
+      if ((state.feedback || state.done) && !busy) {
+        const redo = el("button", { type: "button", className: "redo-link btn btn-link p-0 mt-2",
+                                    textContent: "Redo this question" });
+        redo.addEventListener("click", () => {
+          if (!confirm("Clear your answers to this question and start it again?")) return;
+          for (const k of Object.keys(state)) delete state[k];
+          save();
+          itemEl.querySelector(".warmup-next")?.remove();
+          render();
+          updateProgress();
+        });
+        widget.append(el("div", {}, redo));
+      }
     }
 
     function feedbackMessages(withFollowup) {
@@ -284,6 +306,15 @@ for (i in seq_along(items)) {
 
   items.forEach(setUp);
   updateProgress();
+
+  // "Start over" clears every answer kept in this browser. Answers already
+  // saved stay in the anonymous records; the results report uses each
+  // student's latest answer to a question.
+  document.getElementById("start-over").addEventListener("click", () => {
+    if (!confirm("Clear all your answers on this page and start again?")) return;
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    location.reload();
+  });
 })();
 </script>
 ```

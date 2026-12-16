@@ -20,11 +20,10 @@ computer.
 | Page | What it is |
 |------|------------|
 | Home (`index.qmd`) | What the module is about, and the four steps below |
-| Slides (`slides/`) | Two PDF decks on the same LFS example: *theory and practice* (19 slides) and *in practice* (13 slides) |
+| Slides (`slides/`) | Two HTML slide decks on the same LFS example: *theory and practice* (19 slides) and *in practice* (13 slides), each with a PDF for printing. Every slide link opens in one tab named "slides" |
 | Working with an LLM (`working_with_llm.qmd`) | The kinds of mistakes an LLM makes in a statistical analysis, which decisions are the student's, and how to check its work |
 | Warm-up (`warmup.qmd`) | Six questions on the slides. The student answers, gets feedback from the LLM, may ask one follow-up question, revises, then sees a model answer |
-| LLM-guided lesson (`tutor.qmd`) | The lesson, with an LLM that guides the student step by step |
-| Independent lesson (`self_guided.qmd`) | The same lesson; the student leads and the LLM helps when asked |
+| LLM Guided analysis (`tutor.qmd`) | The lesson, with an LLM that guides the student step by step and answers what they ask. The old `self_guided.html` address redirects here |
 | Spot the AI's mistake (`mistakes.qmd`) | Eight LLM replies, each with one statistical mistake to find, and an exercise comparing a vague prompt with a specific one |
 | Codebook (`codebook.qmd`) | A searchable table of the LFS variables, with Statistics Canada's documentation to download |
 
@@ -34,7 +33,9 @@ computer.
 |------|------------|
 | `_quarto.yml` | The website: which pages are built, the navigation bar and footer |
 | `*.qmd` | The pages listed above |
-| `_lesson.qmd`, `_chat.qmd` | The lesson and the chat panel, shared by both lesson pages |
+| `_lesson.qmd`, `_chat.qmd` | The lesson and the chat panel, included by the lesson page |
+| `slides/*.qmd` | The two HTML slide decks, with their shared settings (`_metadata.yml`, `slides.scss`, `_slide_number.html`) and `figures/`. The PDFs beside them are for printing |
+| `styles.css` | Site-wide styles |
 | `_activity.R`, `_codebook.R`, `_new_tabs.html` | Helpers the pages use when they are built (activity items, the codebook table, opening links in new tabs) |
 | `content/` | The warm-up questions (`warmup.yml`) and the "Spot the AI's mistake" examples (`ai_mistakes.yml`). The warm-up's key points and misconceptions are only sent to the LLM, never shown on the page |
 | `api/plumber.R` | A small R API that sends chats to the LLM (Anthropic's Claude) and saves answers. It holds the system prompts |
@@ -91,7 +92,8 @@ it. The prompts are:
   through the learning path in `api/tutor_material.md`, gives hints before
   answers, asks check-in questions, and refers to the slides.
 - **Independent** (`student` in the code): answers what the student asks,
-  using the facts about the data and the slides, without taking the lead.
+  using the facts about the data and the slides, without taking the lead. No
+  page uses it since the Independent lesson was removed.
 - **Warm-up feedback:** feedback on one answer, using the question's key
   points and misconceptions from `content/warmup.yml`, without giving the
   answer away.
@@ -115,7 +117,9 @@ chats are saved.
   changing `warmup.yml`, since the API reads it when it starts.
 - **Prompts and course material:** edit `api/plumber.R` or
   `api/tutor_material.md`, then restart `local_test.R`.
-- **Slides:** replace the PDFs in `slides/`. If slide numbers change, update
+- **Slides:** edit the decks in `slides/*.qmd`, then run `quarto render`
+  again, and replace the PDFs beside them. Slide *n* is at `#/n` in the HTML
+  deck and on page *n* + 1 of the PDF. If slide numbers change, update
   `api/slide_material.md` and the slide links in `content/` too.
 
 ## Data

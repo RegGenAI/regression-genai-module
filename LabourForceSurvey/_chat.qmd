@@ -1,6 +1,8 @@
-<!-- The Ask Claude chat panel, shared by tutor.qmd and self_guided.qmd. Not a
-     page itself (the leading _ keeps Quarto from rendering it): each page sets
-     window.CHAT_MODE ("tutor" or "student") and then includes this file. -->
+<!-- The Ask Claude chat panel, included by tutor.qmd. Not a page itself (the
+     leading _ keeps Quarto from rendering it): the page sets window.CHAT_MODE
+     ("tutor") and then includes this file. The Independent lesson
+     (self_guided.qmd, mode "student") was removed; tutor.qmd is the only
+     lesson page. -->
 
 ```{=html}
 <!-- Chat panel: fixed to the right on wide screens, a pop-over on narrow ones -->
@@ -104,12 +106,10 @@
     </div>
   </div>
   <!-- The page's mode, set by window.CHAT_MODE before this file is included
-       (tutor.qmd, self_guided.qmd). "student" is the internal name (API, logs)
-       for Independent and "tutor" for LLM-guided; only labels use the new names. -->
+       (tutor.qmd). "tutor" is the internal name (API, logs) for LLM-guided. -->
   <div class="chat-mode">
     <span id="chat-mode-label" class="badge text-bg-primary"></span>
     <span id="chat-mode-hint" class="chat-mode-hint"></span>
-    <a id="chat-mode-other" class="chat-mode-hint ms-auto"></a>
   </div>
   <div id="chat-log" aria-live="polite">
     <p class="chat-notice">
@@ -237,23 +237,15 @@
     };
   })();
 
-  // ---- Mode: each page has one, set in window.CHAT_MODE before this file is
-  // included. The link in the panel opens the other mode's page.
+  // ---- Mode: set in window.CHAT_MODE before this file is included. Only
+  // tutor.qmd ("tutor", LLM-guided) includes it now.
   const MODES = {
-    student: { label: "Independent", page: "self_guided.html",
-               hint: "Quick help with the data and R code. You decide what to do next." },
-    tutor: { label: "Guided", page: "tutor.html",
+    tutor: { label: "Guided",
              hint: "Guides you step by step through an analysis, with questions to check your understanding." },
   };
-  const mode = MODES[window.CHAT_MODE] ? window.CHAT_MODE : "student";
-  const otherMode = mode === "tutor" ? "student" : "tutor";
+  const mode = MODES[window.CHAT_MODE] ? window.CHAT_MODE : "tutor";
   document.getElementById("chat-mode-label").textContent = MODES[mode].label;
   document.getElementById("chat-mode-hint").textContent = MODES[mode].hint;
-  const otherLink = document.getElementById("chat-mode-other");
-  otherLink.href = MODES[otherMode].page;
-  otherLink.target = "_blank";  // a new tab, so this page and its chat stay open
-  otherLink.textContent = `Switch to ${MODES[otherMode].label}`;
-  otherLink.title = `Opens the ${MODES[otherMode].label === "Guided" ? "LLM-guided" : "Independent"} lesson in a new tab, with a new chat. Run the first code cell there too.`;
 
   // ---- Tutor welcome. Shown (by the page, not written by Claude) while a Tutor
   // chat is empty, to start the student on the lesson's path. Its buttons send
@@ -490,6 +482,8 @@
     // The welcome's buttons are only for starting a chat
     welcomeEl?.querySelector(".chat-actions")?.remove();
     const userMsg = addMessage("user", prompt);
+    // Leaving the page now would lose the chat (see _lesson.qmd)
+    globalThis.markLessonWork?.();
     promptEl.value = "";
     setBusy(true, "The LLM is thinking…");
     const correlationId = crypto.randomUUID();

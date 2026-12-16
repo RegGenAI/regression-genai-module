@@ -1,0 +1,295 @@
+---
+title: "Linear Regression with GenAI"
+subtitle: "Do people who stay with their employer longer earn more?"
+pagetitle: "Linear regression in practice"
+# The HTML version of ../Documentation/lecture-slides/lecture-slides.tex,
+# slide for slide (see _metadata.yml). Rendered with the website.
+---
+
+## Today: one question, one dataset
+
+:::: columns
+::: {.column width="46%"}
+**Question.** Do employees with longer *tenure* (time with their current
+employer) earn more per hour? By how much?
+
+**Data.** Statistics Canada Labour Force Survey, September 2026.
+
+- 113,117 respondents; hourly wages only for the **56,938 employees**.
+- Wage is stored in [cents]{.alert}, tenure in [months]{.alert} (capped at 240).
+
+**Look before you model.** Wages are skewed to the right, with a floor near
+the minimum wage.
+:::
+::: {.column width="52%"}
+![](figures/wage_hist.png){fig-alt="Histogram of hourly wage: strongly right-skewed, peaking around $20 with a long tail past $150."}
+
+::: aibox
+Ask the AI to "regress wage on tenure" and it may happily fit
+`HRLYEARN ~ TENURE`: cents per month. Always check the units before reading a
+number.
+:::
+:::
+::::
+
+## Simple linear regression: a line through the averages
+
+:::: columns
+::: {.column width="58%"}
+![](figures/scatter_line.png){fig-alt="Scatterplot of hourly wage against years with the employer, with the average wage at each year and the fitted line rising from about $28 to $45."}
+
+[Grey: employees. Orange: average wage at each year of tenure. Blue: fitted
+line.]{.caption}
+:::
+::: {.column width="40%" .small}
+**The model in words**
+$$
+\text{average wage} = \$30.36 + \$0.80 \times \text{years}
+$$
+
+- **Slope:** each extra year with the employer goes with
+  [\$0.80/hour more]{.alert}, on average.
+- **Intercept:** new hires (0 years) average about \$30.36/hour.
+- The line summarizes *averages*; individual wages vary a lot around it
+  ($R^2 = 0.08$).
+- In R: `lm(wage ~ tenure)`
+:::
+::::
+
+## Multiple regression: compare like with like
+
+Older workers have had more time to build tenure *and* tend to earn more. Add
+age group to the model:
+$$
+\text{average wage} = \text{(a number for each age group)} + \$0.60 \times \text{years}
+$$
+
+- **Interpretation:** among employees [in the same age group]{.alert}, each
+  extra year of tenure goes with \$0.60/hour more, on average.
+- "Holding age fixed" means comparing people who are alike on age, not
+  changing anyone's age.
+- The slope fell from \$0.80 to \$0.60: part of the original association was
+  really about age.
+
+::: {.aibox data-title="Categories are not numbers"}
+`AGE_12` is coded 1–12 (15–19, 20–24, …, 70+). Write `factor(AGE_12)` so each
+group gets its own average. Treated as a number, R assumes wages rise by the
+same amount at every step; they actually rise, level off and fall. A GenAI
+tool won't always notice.
+:::
+
+## Confounding: why the slope keeps shrinking
+
+:::: columns
+::: {.column width="36%"}
+```{=html}
+<svg class="confound-diagram" viewBox="0 0 320 190" role="img"
+     aria-label="Diagram: age, education and occupation point to both tenure and wage; an arrow with a question mark goes from tenure to wage.">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+    </marker>
+  </defs>
+  <rect x="70" y="5" width="180" height="50" rx="6" fill="#fde3d6" stroke="#191919"/>
+  <text x="160" y="26" text-anchor="middle" font-size="15">Age, education,</text>
+  <text x="160" y="45" text-anchor="middle" font-size="15">occupation, …</text>
+  <rect x="5" y="140" width="90" height="36" rx="6" fill="#fff" stroke="#191919"/>
+  <text x="50" y="164" text-anchor="middle" font-size="15">Tenure</text>
+  <rect x="225" y="140" width="90" height="36" rx="6" fill="#fff" stroke="#191919"/>
+  <text x="270" y="164" text-anchor="middle" font-size="15">Wage</text>
+  <line x1="120" y1="56" x2="62" y2="138" stroke="#191919" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="200" y1="56" x2="258" y2="138" stroke="#191919" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="96" y1="158" x2="222" y2="158" stroke="#257DE0" stroke-width="2.5" marker-end="url(#arr)"/>
+  <text x="160" y="178" text-anchor="middle" font-size="14" fill="#257DE0">?</text>
+</svg>
+```
+
+[A **confounder** is related to both the predictor and the outcome. Leave it
+out and its effect is mixed into the slope.]{.small}
+:::
+::: {.column width="62%"}
+![](figures/confounding_path.png){fig-alt="The tenure slope with 95% intervals as variables are added: $0.80 alone, $0.60 with age group, $0.48 adding education, occupation and full/part time, $0.41 adding union and firm size."}
+
+[One confounder is rarely the whole story. And the data can't measure
+everything (e.g. ability, family background), so this is still an
+[association]{.alert}, not a causal effect.]{.small}
+:::
+::::
+
+## Inference: how sure are we about \$0.80?
+
+:::: columns
+::: {.column width="52%"}
+![](figures/sampling_lines.png){fig-alt="25 grey lines fitted to random samples of 100 employees, scattered around the blue line fitted to all employees."}
+
+[Grey: lines from 25 random samples of 100 employees. Blue: all 56,938.]{.caption}
+:::
+::: {.column width="46%"}
+- A different sample gives a different line. The **standard error** measures
+  how much the slope would vary.
+- **95% confidence interval:** \$0.78 to \$0.82 per year. A range of slopes
+  consistent with the data.
+- **p-value** $< 0.001$: a slope this far from 0 would be very surprising if
+  there were truly no association.
+
+::: {.aibox data-title="Significant ≠ important"}
+With 57,000 people almost everything is "significant". Ask whether the size
+matters; report the interval, not just the p-value.
+:::
+:::
+::::
+
+## Model assumptions, in words
+
+The standard errors, p-values and intervals from `lm()` are only trustworthy
+if these hold, at least roughly:
+
+| Assumption | In words | If it fails |
+|:--|:--|:--|
+| **L**inearity | the averages follow a straight line | slope is misleading |
+| **I**ndependence | one person's wage doesn't inform another's | SEs wrong, often too small |
+| **N**ormality | scatter around the line is bell-shaped | prediction intervals off |
+| **E**qual spread | scatter is the same size everywhere | SEs, intervals off |
+
+- With large samples, normality matters mainly for *predicting individuals*;
+  linearity and the omitted confounders matter for the slope itself.
+- We check them with **residuals**: actual wage minus the wage the model
+  predicts.
+
+## Checking the assumptions: residual plots
+
+![](figures/diag_wage.png){fig-alt="Residuals against fitted values with the spread growing as fitted wages rise, and a normal Q-Q plot curving far above the line at the upper end." .nostretch width="56%" fig-align="center"}
+
+::: small
+Model: wage $\sim$ tenure + age group.
+
+- **Left:** the spread grows as fitted wages rise, and a sharp lower edge
+  (the minimum wage). [Equal spread fails.]{.alert}
+- **Right:** points bend away from the line: a long right tail.
+  [Normality fails.]{.alert}
+:::
+
+::: aibox
+GenAI often reports the coefficients and stops. Ask for these plots; decide
+yourself what they mean.
+:::
+
+## Transformations: model the log of wage
+
+![](figures/diag_logwage.png){fig-alt="The same residual plots for log wage: residuals spread evenly around zero and a Q-Q plot close to the line." .nostretch width="60%" fig-align="center"}
+
+::: small
+Model: `log(wage) ~ tenure + factor(AGE_12)`.
+
+- Spread is more even and the residuals are close to bell-shaped.
+- New interpretation, in [percent]{.alert}: each extra year of tenure goes
+  with about **1.7% higher** wages, within an age group.
+- Percent changes are natural for wages: a raise of \$1 means more at
+  \$17/hour than at \$80/hour.
+:::
+
+## Prediction: the average vs. one person
+
+:::: columns
+::: {.column width="56%"}
+![](figures/prediction.png){fig-alt="Wages of employees aged 35 to 39 against tenure, with a narrow confidence band for the average and a wide prediction band for individuals."}
+
+[Employees aged 35–39; log-wage model converted back to dollars.]{.caption}
+:::
+::: {.column width="42%"}
+Aged 35–39, 5 years with the employer:
+
+- **Typical wage:** \$35.25/hour.
+- **Confidence interval** for the *average* such worker: \$34.90 to \$35.61.
+  Narrow: lots of data.
+- **Prediction interval** for *one* such worker: \$15.71 to \$79.12. Wide:
+  people vary.
+
+[On the dollar scale the prediction interval runs from \$4.11, below any
+minimum wage, because the assumptions fail there.]{.small}
+:::
+::::
+
+## Interaction: is the payoff from tenure the same for everyone?
+
+:::: columns
+::: {.column width="55%"}
+![](figures/interaction.png){fig-alt="Average wage against tenure for men+ and women+, with fitted lines that slowly move apart."}
+:::
+::: {.column width="43%"}
+An **interaction** lets the slope differ between groups: `tenure * gender` in
+`lm()`.
+
+- Per year of tenure: men+ \$0.85/hour, women+ \$0.76.
+- Difference \$0.09 (95% CI \$0.05 to \$0.14): the lines aren't parallel, so
+  the gap widens.
+
+[On the [log scale]{.alert}, within age groups, both gain about 1.7% a year:
+no interaction. Whether there is one can depend on the scale.]{.small}
+:::
+::::
+
+## Doing regression with GenAI: it writes code, you decide
+
+GenAI is good at code and fluent prose. The statistical decisions are still
+yours, and it often makes them [silently]{.alert}:
+
+| Decision | What to check in the AI's answer |
+|:--|:--|
+| Units | Dollars or cents? Months or years? |
+| Which rows | `lm()` drops rows with missing values: 56,938 of 113,117 here. Is that the population you meant? |
+| Coding | Are categories (age group, union, province) entered with `factor()`? |
+| Confounders | Which variables are adjusted for, and why those? |
+| Assumptions | Were residuals plotted? Was a transformation considered? |
+| Survey weights | The LFS has weights (`FINALWT`); unweighted fits describe the sample. |
+| Language | "Associated with", not "causes", unless the design supports it. |
+
+## A prompt that fixes the decisions
+
+::: {.promptbox .vague data-title="Vague"}
+Does tenure affect wages? Run a regression on the LFS data.
+:::
+
+::: {.promptbox data-title="Specific"}
+Using `dat` (LFS, September 2026), keep employees with a wage. Make
+`wage = HRLYEARN/100` and `tenure = TENURE/12`. Estimate the association
+between tenure and hourly wage, adjusting for `factor(AGE_12)`. Unweighted.
+Show the R code, the tenure coefficient with a 95% confidence interval and
+the residual plots. Describe it as an association, not an effect.
+:::
+
+The second prompt states the population, the variables and their units, the
+adjustment, and what output you need to check. Then you **verify**: does the
+answer match the plot, the units and common sense?
+
+## Your turn: the interactive part
+
+:::: columns
+::: {.column width="52%"}
+**In the web app, with the AI tutor:**
+
+1. Pick a question (or use today's).
+2. Explore the variables first.
+3. Fit a simple regression; interpret it with units.
+4. Check the residuals.
+5. Add confounders one at a time; watch the slope.
+6. Try other reasonable choices: log scale, controls, subgroups.
+7. Write two sentences answering it.
+:::
+::: {.column width="44%"}
+**Starter questions**
+
+::: small
+- How big is the gender wage gap, and how much is explained by occupation,
+  education and full-time work?
+- Do union members earn more, once occupation and education are accounted
+  for?
+- How much more do people earn at each level of education?
+:::
+
+::: {.aibox data-title="The tutor will ask you questions"}
+It's there to make you think, not to do the analysis for you. Run the code,
+read the output, push back when something looks off.
+:::
+:::
+::::

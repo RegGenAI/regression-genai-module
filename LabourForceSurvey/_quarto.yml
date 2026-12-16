@@ -9,10 +9,12 @@ project:
     - index.qmd
     - warmup.qmd
     - tutor.qmd
-    - self_guided.qmd
     - mistakes.qmd
     - codebook.qmd
     - working_with_llm.qmd
+    # The HTML slide decks (settings in slides/_metadata.yml)
+    - slides/regression-theory-and-practice.qmd
+    - slides/regression-in-practice.qmd
   # The data the lesson pages load, and the Statistics Canada documents the
   # Codebook page offers for download
   resources:
@@ -26,40 +28,35 @@ website:
     center: |
       Linear Regression with GenAI · Authors: [Prof. Nathan Taback](https://utstat.utoronto.ca/nathan/){target="_blank"}; Arturo Fuente, MS; Tianyi Pan, PhD · Department of Statistical Sciences, University of Toronto<br>
       We greatly appreciate funding from CARTE – Cognizant Generative AI Training · Data: Statistics Canada, Labour Force Survey, used under the Statistics Canada Open Licence
-  # Every link in the bar opens in a new tab, so the page a student is on
-  # (e.g. a lesson with its data loaded in R) stays open.
+  # The pages open in the same tab (opening each in a new one left testers
+  # with many windows to close); the lesson pages warn before leaving once
+  # code has been run or the chat used (_lesson.qmd). The slides
+  # (HTML decks, from slides/*.qmd) open in one other tab, named "slides"
+  # (target: slides), which every slide link on the site reuses.
   navbar:
     left:
       - text: Home
         href: index.qmd
-        target: _blank
       - text: Slides
         menu:
           - text: "Theory and practice (19 slides)"
-            href: slides/regression-theory-and-practice.pdf
-            target: _blank
+            href: slides/regression-theory-and-practice.qmd
+            target: slides
           - text: "In practice (13 slides)"
-            href: slides/regression-in-practice.pdf
-            target: _blank
+            href: slides/regression-in-practice.qmd
+            target: slides
       - text: Working with an LLM
         href: working_with_llm.qmd
-        target: _blank
       - text: Warm-up
         href: warmup.qmd
-        target: _blank
-      - text: LLM-guided
+      - text: LLM Guided analysis
         href: tutor.qmd
-        target: _blank
-      - text: Independent
-        href: self_guided.qmd
-        target: _blank
       - text: Spot the AI's mistake
         href: mistakes.qmd
-        target: _blank
       - text: Codebook
         href: codebook.qmd
-        target: _blank
 
 format:
   html:
+    css: styles.css
     include-after-body: _new_tabs.html

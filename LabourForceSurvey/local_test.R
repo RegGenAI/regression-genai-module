@@ -2,7 +2,7 @@
 # Run from this folder after rendering the site (quarto render):
 #   Rscript local_test.R   (or source it in RStudio)
 # Then open http://127.0.0.1:8000/ (the landing page; the lesson is
-# /tutor.html and /self_guided.html). Press Ctrl+C (or Esc in RStudio) to stop.
+# /tutor.html). Press Ctrl+C (or Esc in RStudio) to stop.
 #
 # The pages send requests to /api/ (CLAUDE_API_URL in _chat.qmd, API in
 # warmup.qmd and mistakes.qmd), so the API is mounted at that path. If you

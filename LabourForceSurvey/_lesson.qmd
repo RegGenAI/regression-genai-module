@@ -1,5 +1,29 @@
 <!-- The lesson (loading the data, the variables, the student's own code cells),
-     shared by tutor.qmd and self_guided.qmd. Not a page itself. -->
+     included by tutor.qmd. Not a page itself. -->
+
+```{=html}
+<script>
+  // Leaving a lesson page loses the R session (the data and results) and the
+  // chat, and the pages now open in the same tab, so once the student has run
+  // or typed code or used the chat, the browser asks before leaving (the
+  // browser words the question). markLessonWork is also called by _chat.qmd.
+  (() => {
+    let started = false;
+    globalThis.markLessonWork = () => { started = true; };
+    document.addEventListener("click", (e) => {
+      if (e.target.closest?.(".qwebr-button-run")) started = true;
+    }, true);
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest?.(".monaco-editor")) started = true;
+    }, true);
+    window.addEventListener("beforeunload", (e) => {
+      if (!started) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
+  })();
+</script>
+```
 
 ## Read the CSV
 
@@ -243,7 +267,7 @@ head(dat, n = 3)
 
 ## Variables
 
-What the variables in the data mean.
+What the variables in the data mean. [Skip to Your turn ↓](#your-turn)
 
 ```{=html}
 <div id="dataset-variables"></div>
@@ -253,10 +277,15 @@ What the variables in the data mean.
 #| echo: false
 #| results: asis
 # The LFS codebook table (built by _codebook.R from Statistics Canada's
-# codebook), shown by showVariables() when the LFS data is chosen
+# codebook), shown by showVariables() when the LFS data is chosen. It starts
+# closed, so the "Your turn" cell below it isn't missed (a tester scrolled
+# past it); the notes on the key variables above it stay visible.
 source("_codebook.R")
-cat("```{=html}\n<div id=\"codebook-lfs\" hidden>",
-    codebook_html("lesson-codebook"), "</div>\n```\n", sep = "")
+cat("```{=html}\n<style>.codebook-details > summary { cursor: pointer; font-weight: 600;",
+    " color: var(--bs-link-color, #0d6efd); margin: .5rem 0; }</style>\n",
+    "<div id=\"codebook-lfs\" hidden><details class=\"codebook-details\">",
+    sprintf("<summary>Show all %d variables (searchable)</summary>", length(read_codebook())),
+    codebook_html("lesson-codebook"), "</details></div>\n```\n", sep = "")
 ```
 
 

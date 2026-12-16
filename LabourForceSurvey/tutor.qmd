@@ -1,5 +1,5 @@
 ---
-title: "LLM-guided lesson"
+title: "LLM Guided analysis of Statistics Canada's Labour Force Survey"
 subtitle: "The LLM guides you step by step through a regression analysis"
 format:
   html:
@@ -9,12 +9,16 @@ format:
 engine: knitr
 filters:
   - webr
-# The old lesson address (lfs_webr.html) redirects here
+# The old lesson address (lfs_webr.html) and the removed Independent lesson
+# (self_guided.html) redirect here
 aliases:
   - lfs_webr.html
+  - self_guided.html
 # The page: the chat panel (_chat.qmd) in LLM-guided mode ("tutor", its
-# internal name in the API and logs), then the lesson (_lesson.qmd).
-# self_guided.qmd (Independent) is the same with the other mode.
+# internal name in the API and logs), then the lesson (_lesson.qmd). It is
+# the only lesson page: the Independent lesson (self_guided.qmd, mode
+# "student") was removed in December 2026, since students can ask the guided
+# LLM anything; the API still accepts that mode.
 ---
 
 ```{=html}
@@ -42,8 +46,5 @@ How it works:
   the output before moving on.
 - Click **Summarize** at any time to download a short report (a Markdown
   file) on what you've done, with concepts to work on and what to do next.
-
-Prefer to lead the analysis yourself? Use the
-[Independent lesson](self_guided.qmd){target="_blank"} instead.
 
 {{< include _lesson.qmd >}}

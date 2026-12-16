@@ -1,0 +1,530 @@
+---
+title: "Linear Regression with GenAI"
+subtitle: "Do people who stay with their employer longer earn more?"
+pagetitle: "Linear regression: theory and practice"
+# The HTML version of ../Documentation/combined-slides/combined-slides.tex,
+# slide for slide (see _metadata.yml). Rendered with the website.
+---
+
+## Today: one question, one dataset
+
+:::: columns
+::: {.column width="70%"}
+**Question.** Do employees with longer *tenure* (time with their current
+employer) earn more per hour? By how much?
+
+**Data.** Statistics Canada Labour Force Survey, September 2026.
+
+- 113,117 respondents; hourly wages only for the **56,938 employees**.
+- Wage is stored in [cents]{.alert}, tenure in [months]{.alert} (capped at 240).
+
+**Notation.** For employee $i$: $x_i$ is tenure in years (`TENURE/12`) and
+$Y_i$ is hourly wage in dollars (`HRLYEARN/100`).
+:::
+::: {.column width="27%"}
+::: aibox
+Ask the AI to "regress wage on tenure" and it may fit `HRLYEARN ~ TENURE`:
+cents per month. Check the units before reading any number.
+:::
+:::
+::::
+
+## Before fitting: explore the data
+
+:::: columns
+::: {.column width="54%"}
+- **Each variable:** distribution, units and coding, missing values, extreme
+  values. Here, wages are skewed to the right, with a floor near the minimum
+  wage; 13% of tenures sit at the 20-year cap.
+- **Response against predictor:** a scatterplot shows the direction, shape
+  (straight or curved) and spread.
+- **Possible confounders:** other variables that may affect both tenure and
+  wage, such as age or occupation. Check how each one relates to both.
+:::
+::: {.column width="43%"}
+![](figures/wage_hist.png){fig-alt="Histogram of hourly wage: strongly right-skewed, peaking around $20 with a long tail past $150."}
+
+::: aibox
+Before any `lm()`, ask the AI for summaries, missing-value counts and plots,
+and look at them yourself. It can suggest confounders; you judge which are
+plausible.
+:::
+:::
+::::
+
+## Simple linear regression: a line through the averages
+
+:::: columns
+::: {.column width="54%"}
+![](figures/scatter_line.png){fig-alt="Scatterplot of hourly wage against years with the employer, with the average wage at each year and the fitted line rising from about $28 to $45."}
+
+[Grey: employees. Orange: average wage at each year of tenure. Blue: fitted
+line.]{.caption}
+:::
+::: {.column width="43%" .small}
+The model:
+$$
+Y_i=\beta_0+\beta_1x_i+\varepsilon_i,\qquad i=1,\ldots,n.
+$$
+
+- The line is the **average** wage at each tenure:
+  $\operatorname{E}(Y_i\mid x_i)=\beta_0+\beta_1x_i$.
+- $\beta_1$: difference in average wage for one more year of tenure.
+  $\beta_0$: average wage at $x=0$ (new hires).
+- $\varepsilon_i$: how far employee $i$'s wage is from the average for their
+  tenure. Individual wages vary a lot around the line.
+- $\beta_0,\beta_1$ are unknown; we estimate them from the data.
+:::
+::::
+
+## Least squares: fitting the line
+
+:::: columns
+::: {.column width="70%" .small}
+Choose $\beta_0,\beta_1$ to minimize the sum of squared vertical distances to
+the line:
+$$
+S(\beta_0,\beta_1)=\sum_{i=1}^n\left(y_i-\beta_0-\beta_1x_i\right)^2,
+$$
+which gives
+$$
+\widehat\beta_1=\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}{\sum_i(x_i-\bar x)^2},
+\qquad
+\widehat\beta_0=\bar y-\widehat\beta_1\bar x.
+$$
+Fitted value $\widehat y_i=\widehat\beta_0+\widehat\beta_1x_i$; residual
+$e_i=y_i-\widehat y_i$.
+
+**For the LFS:** $\widehat y=30.36+0.80\,x$.
+
+- **Slope:** each extra year with the employer is associated with
+  [\$0.80/hour more]{.alert}, on average.
+- **Intercept:** new hires average about \$30.36/hour.
+- In R: `lm(wage ~ tenure, data = dat)`.
+:::
+::: {.column width="27%"}
+::: aibox
+Without your data, the AI can't give correct estimates, and it can be wrong.
+Know the formula so you can check: `cov(x, y) / var(x)` in R gives
+$\widehat\beta_1$.
+:::
+:::
+::::
+
+## Inference: how sure are we about \$0.80?
+
+:::: columns
+::: {.column width="47%"}
+![](figures/sampling_lines.png){fig-alt="25 grey lines fitted to random samples of 100 employees, scattered around the blue line fitted to all employees."}
+
+[Grey: lines from 25 random samples of 100 employees. Blue: all 56,938.]{.caption}
+
+[A different sample gives a different line. The **standard error**
+$\operatorname{SE}(\widehat\beta_1)$ measures how much the slope would vary.]{.small}
+:::
+::: {.column width="50%" .small}
+Under the model assumptions,
+$\dfrac{\widehat\beta_1-\beta_1}{\operatorname{SE}(\widehat\beta_1)}\sim t_{n-2}$.
+
+- **95% confidence interval:**
+  $\widehat\beta_1\pm t_{0.975,\,n-2}\operatorname{SE}(\widehat\beta_1) = 0.80\pm1.96(0.011)$:
+  \$0.78 to \$0.82 per year.
+- **Test** of $H_0:\beta_1=0$:
+  $t=\widehat\beta_1/\operatorname{SE}(\widehat\beta_1)=70.3$, p-value $<0.001$.
+  A slope this far from 0 would be very surprising if there were no
+  association.
+- The p-value is not the probability that $H_0$ is true, nor a measure of
+  importance.
+
+::: {.aibox data-title="Significant ≠ important"}
+With 57,000 people almost everything is "significant". Ask whether the size
+matters; report the interval, not just the p-value.
+:::
+:::
+::::
+
+## Reading R output
+
+```
+> fit <- lm(wage ~ tenure, data = dat)
+> summary(fit)
+            Estimate Std. Error t value Pr(>|t|)
+(Intercept) 30.35634    0.11481   264.4   <2e-16 ***
+tenure       0.79808    0.01135    70.3   <2e-16 ***
+...
+Residual standard error: 18.5 on 56936 degrees of freedom
+  (56179 observations deleted due to missingness)
+Multiple R-squared:  0.07986,   Adjusted R-squared:  0.07985
+```
+
+::: small
+- `Estimate`, `Std. Error`, `t value`, `Pr(>|t|)`: $\widehat\beta_j$,
+  $\operatorname{SE}(\widehat\beta_j)$, $t$, and the p-value for
+  $H_0:\beta_j=0$. `confint(fit)` gives the intervals.
+- `Residual standard error`: $s$, the typical distance of a wage from the
+  line (\$18.50).
+- `Multiple R-squared`:
+  $R^2=1-\sum_i(y_i-\widehat y_i)^2\big/\sum_i(y_i-\bar y)^2$, the share of
+  the variation in wages the model explains. $R^2=0.08$: poor for predicting
+  one worker's wage, yet the slope is estimated precisely. Which matters
+  depends on your question.
+- Rows with missing values are dropped: here, everyone without a wage.
+:::
+
+## Model assumptions
+
+The standard errors, p-values and intervals from `lm()` rely on these, at
+least roughly (at fixed predictor values):
+
+| Assumption | Formally | In words | If it fails |
+|:--|:--|:--|:--|
+| **L**inearity | $\operatorname{E}(\varepsilon_i)=0$ | averages follow a straight line | slope is misleading |
+| **I**ndependence | $\operatorname{Cov}(\varepsilon_i,\varepsilon_j)=0$, $i\ne j$ | one wage doesn't inform another | SEs often too small |
+| **N**ormality | $\varepsilon_i\sim N(0,\sigma^2)$ | bell-shaped scatter | prediction intervals off |
+| **E**qual spread | $\operatorname{Var}(\varepsilon_i)=\sigma^2$ | same spread everywhere | SEs and intervals off |
+
+::: small
+- Normality matters for $t$-based tests and intervals in small samples. With
+  large $n$, it matters mainly for *predicting individuals*.
+- Linearity and omitted confounders matter for the slope itself.
+- We check the assumptions with the **residuals** $e_i=y_i-\widehat y_i$.
+:::
+
+## Checking the assumptions: residual plots
+
+:::: columns
+::: {.column width="44%"}
+**What to look for** [(simulated data)]{.small}
+
+![](figures/simulated_diagnostics.png){fig-alt="Four example residual plots from simulated data: no clear pattern, curvature, changing spread, and skewed errors on a Q-Q plot."}
+
+::: aibox
+GenAI often reports the coefficients and stops. Ask for these plots, and if
+it says "the residuals look fine", check them yourself.
+:::
+:::
+::: {.column width="53%"}
+**Our model:** `wage ~ tenure`
+
+![](figures/diag_wage_simple.png){fig-alt="Residuals against fitted values with a long tail of large positive residuals, and a normal Q-Q plot curving far above the line at the upper end."}
+
+::: small
+- **Left:** a long tail of high wages and a sharp lower edge (the minimum
+  wage). The stripe at the right is the 20-year cap.
+- **Right:** points bend away from the line. [Normality fails.]{.alert}
+:::
+:::
+::::
+
+## Transformations: model the log of wage
+
+:::: columns
+::: {.column width="48%" .small}
+**Transform the response** to even out the spread or reduce skew:
+$$
+\color{#257DE0}{\log Y_i}=\beta_0+\beta_1x_i+\varepsilon_i,
+\qquad Y_i>0.
+$$
+**Transform a predictor** for a curved average:
+$Y_i=\beta_0+\beta_1\color{#257DE0}{\log x_i}+\varepsilon_i$.
+
+**New interpretation:** one more year of tenure goes with a
+$100(e^{\beta_1}-1)\%\approx100\beta_1\%$ difference in wage.
+
+- LFS: $\widehat\beta_1=0.022$, so about [2.2% higher]{.alert} wages per year.
+- Percent changes are natural for wages: \$1 means more at \$17/hour than at
+  \$80/hour.
+:::
+::: {.column width="49%"}
+`log(wage) ~ tenure`
+
+![](figures/diag_logwage_simple.png){fig-alt="The same residual plots for log wage: residuals spread evenly around zero and a Q-Q plot close to the line."}
+
+[The residuals are much closer to bell-shaped. Choose a transformation with
+subject knowledge and residual patterns.]{.small}
+
+::: aibox
+If the AI logs wage, check its interpretation: a percent, not $\beta_1$
+dollars.
+:::
+:::
+::::
+
+## Multiple regression: compare like with like
+
+:::: columns
+::: {.column width="70%" .small}
+With $p$ predictors, estimated by least squares as before:
+$$
+Y_i=\beta_0+\sum_{j=1}^p\beta_jx_{ij}+\varepsilon_i.
+$$
+
+- $\beta_j$: difference in average $Y$ for a one-unit higher $x_j$,
+  **holding the other included predictors fixed**:
+  $$
+  \beta_j=\operatorname{E}(Y\mid\ldots,x_j+1,\ldots)-\operatorname{E}(Y\mid\ldots,x_j,\ldots).
+  $$
+- "Holding age fixed" means comparing people who are alike on age, not
+  changing anyone's age.
+
+**Example.** Older workers have had more time to build tenure *and* tend to
+earn more. Among employees [in the same age group]{.alert}, each extra year of
+tenure goes with \$0.60/hour more, on average. The slope fell from \$0.80:
+part of the original association was really about age.
+:::
+::: {.column width="27%"}
+::: aibox
+Write your model as an equation first, then check the AI's `lm()` formula
+term by term.
+:::
+:::
+::::
+
+## Categorical predictors
+
+:::: columns
+::: {.column width="70%" .small}
+A predictor with $K$ categories enters as $K-1$ **indicator** (dummy)
+variables. The category left out is the **reference**.
+
+**Example:** `AGE_12` has 12 age groups (15–19, 20–24, …, 70+):
+$$
+Y_i=\beta_0+\beta_1x_i+\sum_{k=2}^{12}\gamma_kD_{ik}+\varepsilon_i,
+$$
+where $D_{ik}=1$ if employee $i$ is in age group $k$, and 0 otherwise. Ages
+15–19 are the reference.
+
+- $\gamma_5$: difference in average wage between ages 35–39 and 15–19, at
+  the same tenure. Estimate: \$17.94/hour.
+- In R: `lm(wage ~ tenure + factor(AGE_12), data = dat)`.
+- Without `factor()`, the codes 1–12 are treated as numbers: one slope for
+  every step up in age group. Wages actually rise, level off and fall with
+  age.
+:::
+::: {.column width="27%"}
+::: {.aibox data-title="Categories are not numbers"}
+LFS categories are numeric codes, which the AI may miss: check its `lm()`
+call for `factor()`.
+
+Take code meanings from the data description, not the AI.
+:::
+:::
+::::
+
+## Confounding: why the slope keeps shrinking
+
+:::: columns
+::: {.column width="36%"}
+```{=html}
+<svg class="confound-diagram" viewBox="0 0 320 190" role="img"
+     aria-label="Diagram: age, education and occupation point to both tenure and wage; an arrow with a question mark goes from tenure to wage.">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+    </marker>
+  </defs>
+  <rect x="70" y="5" width="180" height="50" rx="6" fill="#fde3d6" stroke="#191919"/>
+  <text x="160" y="26" text-anchor="middle" font-size="15">Age, education,</text>
+  <text x="160" y="45" text-anchor="middle" font-size="15">occupation, …</text>
+  <rect x="5" y="140" width="90" height="36" rx="6" fill="#fff" stroke="#191919"/>
+  <text x="50" y="164" text-anchor="middle" font-size="15">Tenure</text>
+  <rect x="225" y="140" width="90" height="36" rx="6" fill="#fff" stroke="#191919"/>
+  <text x="270" y="164" text-anchor="middle" font-size="15">Wage</text>
+  <line x1="120" y1="56" x2="62" y2="138" stroke="#191919" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="200" y1="56" x2="258" y2="138" stroke="#191919" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="96" y1="158" x2="222" y2="158" stroke="#257DE0" stroke-width="2.5" marker-end="url(#arr)"/>
+  <text x="160" y="178" text-anchor="middle" font-size="14" fill="#257DE0">?</text>
+</svg>
+```
+
+[A **confounder** is related to both the predictor and the response. Leave it
+out and its effect is mixed into the slope.]{.small}
+:::
+::: {.column width="61%"}
+![](figures/confounding_path.png){fig-alt="The tenure slope with 95% intervals as variables are added: $0.80 alone, $0.60 with age group, $0.48 adding education, occupation and full/part time, $0.41 adding union and firm size."}
+
+::: small
+**Association is not causation.** The data can't measure everything (e.g.
+ability, family background), so even the last slope doesn't show that
+staying longer *causes* higher wages.
+:::
+
+::: aibox
+Watch AI summaries for "tenure increases wages".
+:::
+:::
+::::
+
+## Interactions: is the payoff from tenure the same for everyone?
+
+:::: columns
+::: {.column width="52%"}
+![](figures/interaction.png){fig-alt="Average wage against tenure for men+ and women+, with fitted lines that slowly move apart."}
+
+::: small
+On the [log scale]{.alert}, within age groups, both gain about 1.7% a year:
+no interaction. Whether there is one can depend on the scale.
+:::
+:::
+::: {.column width="45%" .small}
+An **interaction** lets the slope differ between groups. With $W_i=1$ for
+women+ and 0 for men+:
+$$
+Y_i=\beta_0+\beta_1x_i+\beta_2W_i+\beta_3x_iW_i+\varepsilon_i.
+$$
+
+- Slope for men+: $\beta_1$ (\$0.85/hour per year). For women+:
+  $\beta_1+\beta_3$ (\$0.76).
+- $\widehat\beta_3=-\$0.09$ (95% CI $-\$0.14$ to $-\$0.05$): the lines aren't
+  parallel, so the gap widens.
+- In R: `lm(wage ~ tenure * gender)`.
+:::
+::::
+
+## Prediction: the average vs. one person
+
+:::: columns
+::: {.column width="50%"}
+![](figures/prediction.png){fig-alt="Wages of employees aged 35 to 39 against tenure, with a narrow confidence band for the average and a wide prediction band for individuals."}
+
+[Employees aged 35–39. Model: `log(wage) ~ tenure + factor(AGE_12)`,
+converted back to dollars.]{.caption}
+
+::: aibox
+When you ask the AI for an interval, say which one: for the average wage, or
+for one worker.
+:::
+:::
+::: {.column width="47%" .small}
+At new predictor values $\boldsymbol{x}_0$, the estimate is
+$\widehat y_0=\widehat\beta_0+\sum_j\widehat\beta_jx_{0j}$.
+
+- **Confidence interval** for the *average* response:
+  $$\widehat y_0\pm t_{0.975,\,n-p-1}\operatorname{SE}(\widehat y_0).$$
+- **Prediction interval** for *one* new observation:
+  $$\widehat y_0\pm t_{0.975,\,n-p-1}\sqrt{\color{#257DE0}{s^2}+\operatorname{SE}(\widehat y_0)^2}.$$
+
+Aged 35–39, 5 years with the employer: typical wage \$35.25/hour.
+
+- Average such worker: \$34.90 to \$35.61. Narrow: lots of data.
+- One such worker: \$15.71 to \$79.12. Wide: people vary ($s^2$).
+:::
+::::
+
+## Choosing a model
+
+:::: columns
+::: {.column width="70%"}
+1. **Start with subject knowledge**: choose plausible predictors and
+   justified confounders before looking at the results. Don't adjust for
+   variables affected by $x$ (*mediators*).
+2. **Check each model**: residual plots.
+3. **Check robustness**: try other reasonable choices (confounders,
+   transformations, outliers) and see whether the conclusion holds. Report
+   how much it changes.
+4. **Consider your goal**: for inference, include plausible predictors and
+   confounders; for prediction, compare accuracy on new data.
+
+[Trying many models and reporting the one with the smallest p-value makes a
+false positive likely.]{.small}
+:::
+::: {.column width="27%"}
+::: aibox
+Don't ask the AI vaguely to "find the best model"; it may try many and report
+the best-looking one by a criterion that doesn't match your goal.
+:::
+:::
+::::
+
+## Reporting the results
+
+:::: columns
+::: {.column width="70%"}
+- **Answer the question**: the estimate, with units and a confidence
+  interval, and what it is adjusted for.
+- **Robustness**: whether the conclusion holds under other reasonable
+  choices.
+- **Limitations**: association, not causation; confounders not in the data;
+  problems with the assumptions; who the data represent.
+
+::: small
+**Example:** Among employees of the same age group, education, occupation,
+full- or part-time status, union status and firm size, each additional year
+with the current employer is associated with a \$0.41 higher average hourly
+wage (95% CI \$0.39 to \$0.43), about half the unadjusted \$0.80. Family
+background, which is not in the data, may still confound this.
+:::
+:::
+::: {.column width="27%"}
+::: aibox
+If the AI helps draft your report, check every number, unit and claim against
+your own output. Keep a script that reproduces them, and say how you used the
+AI.
+:::
+:::
+::::
+
+## Doing regression with GenAI: it writes code, you decide
+
+GenAI is good at code and fluent prose. The statistical decisions are still
+yours, and it often makes them [silently]{.alert}:
+
+| Decision | What to check in the AI's answer |
+|:--|:--|
+| Units | Dollars or cents? Months or years? |
+| Which rows | `lm()` drops rows with missing values: 56,938 of 113,117 here. Is that the population you meant? |
+| Coding | Are categories (age group, union, province) entered with `factor()`? |
+| Confounders | Which variables are adjusted for, and why those? |
+| Assumptions | Were residuals plotted? Was a transformation considered? |
+| Survey weights | The LFS has weights (`FINALWT`); unweighted fits describe the sample. |
+| Language | "Associated with", not "causes", unless the design supports it. |
+
+## A prompt that fixes the decisions
+
+::: {.promptbox .vague data-title="Vague"}
+Does tenure affect wages? Run a regression on the LFS data.
+:::
+
+::: {.promptbox data-title="Specific"}
+Using `dat` (LFS, September 2026), keep employees with a wage. Make
+`wage = HRLYEARN/100` and `tenure = TENURE/12`. Estimate the association
+between tenure and hourly wage, adjusting for `factor(AGE_12)`. Unweighted.
+Show the R code, the tenure coefficient with a 95% confidence interval and
+the residual plots. Describe it as an association, not an effect.
+:::
+
+The second prompt states the population, the variables and their units, the
+adjustment, and what output you need to check. Then you **verify**: does the
+answer match the plot, the units and common sense?
+
+## Your turn: the interactive part
+
+:::: columns
+::: {.column width="52%"}
+**In the web app, with the AI tutor:**
+
+1. Pick a question (or use today's).
+2. Explore the variables first.
+3. Fit a simple regression; interpret it with units.
+4. Check the residuals.
+5. Add confounders one at a time; watch the slope.
+6. Try other reasonable choices: log scale, controls, subgroups.
+7. Write two sentences answering it.
+:::
+::: {.column width="45%"}
+**Starter questions**
+
+::: small
+- How big is the gender wage gap, and how much is explained by occupation,
+  education and full-time work?
+- Do union members earn more, once occupation and education are accounted
+  for?
+- How much more do people earn at each level of education?
+:::
+
+::: {.aibox data-title="The tutor will ask you questions"}
+It's there to make you think, not to do the analysis for you. Run the code,
+read the output, push back when something looks off.
+:::
+:::
+::::

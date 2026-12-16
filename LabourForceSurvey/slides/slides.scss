@@ -1,0 +1,81 @@
+/*-- scss:defaults --*/
+// The look of the Beamer decks (metropolis theme): a dark title bar, an
+// orange progress bar, orange for emphasis and blue for the GenAI boxes.
+$lfsblue: #257DE0;
+$lfsorange: #F47230;
+$ink: #191919;
+
+$body-bg: #ffffff;
+$body-color: $ink;
+$link-color: $lfsblue;
+$font-family-sans-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$presentation-font-size-root: 25px;
+$presentation-heading-font: $font-family-sans-serif;
+$presentation-heading-color: $ink;
+$presentation-heading-font-weight: 600;
+$presentation-h2-font-size: 1.25em;
+$presentation-line-height: 1.3;
+$code-block-font-size: 0.62em;
+
+/*-- scss:rules --*/
+// Slide titles: a dark bar across the top
+.reveal .slides section:not(#title-slide) > h2 {
+  background: $ink;
+  color: #fff;
+  margin: 0 0 0.6em 0;
+  padding: 0.35em 0.7em;
+  border-bottom: 4px solid $lfsorange;
+}
+
+.reveal .progress { color: $lfsorange; height: 5px; }
+.reveal .slide-number { font-size: 0.6em; color: #666; background: transparent; }
+.reveal .footer { font-size: 0.5em; }
+
+.reveal .alert { color: $lfsorange; font-weight: 600; }
+.reveal .blue { color: $lfsblue; }
+.reveal .small { font-size: 0.82em; }
+.reveal .caption { font-size: 0.62em; color: #444; display: block; margin-top: 0.2em; }
+.reveal ul, .reveal ol { margin-top: 0.2em; }
+.reveal li { margin-bottom: 0.25em; }
+.reveal p { margin: 0.45em 0; }
+.reveal code { color: $ink; font-size: 0.88em; }
+.reveal pre code { max-height: none; }
+
+// "Working with GenAI" side notes (aibox in the LaTeX)
+.reveal .aibox, .reveal .promptbox {
+  border: 1.5px solid $lfsblue;
+  background: rgba($lfsblue, 0.06);
+  border-radius: 4px;
+  padding: 0.35em 0.6em 0.45em;
+  margin: 0.6em 0;
+  font-size: 0.78em;
+  text-align: left;
+}
+.reveal .aibox::before, .reveal .promptbox::before {
+  display: block;
+  font-weight: 700;
+  color: $lfsblue;
+  margin-bottom: 0.2em;
+  content: attr(data-title);
+}
+.reveal .aibox:not([data-title])::before { content: "Working with GenAI"; }
+.reveal .aibox p, .reveal .promptbox p { margin: 0.2em 0; }
+.reveal .promptbox { font-size: 0.9em; }
+.reveal .promptbox.vague { border-color: $lfsorange; background: rgba($lfsorange, 0.08); }
+.reveal .promptbox.vague::before { color: $lfsorange; }
+
+// Tables like booktabs
+.reveal table { font-size: 0.8em; border-collapse: collapse; }
+.reveal table th { border-bottom: 1.5px solid $ink; }
+.reveal table th, .reveal table td { padding: 0.25em 0.6em; vertical-align: top; }
+.reveal table tr:last-child td { border-bottom: 1.5px solid $ink; }
+
+.reveal .columns { display: flex; gap: 3%; }
+.reveal .column img { margin: 0; max-width: 100%; }
+.reveal .confound-diagram { width: 100%; max-width: 420px; display: block; margin: 0.5em auto; }
+
+// Title slide
+#title-slide .title { font-size: 1.9em; margin-top: 2.5em; }
+#title-slide .subtitle { font-size: 1.1em; color: $lfsorange; }
+#title-slide .quarto-title-author-name { font-size: 0.8em; }
+#title-slide .quarto-title-affiliation { font-size: 0.7em; }

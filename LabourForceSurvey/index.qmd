@@ -7,15 +7,17 @@ author:
   - Prof. Nathan Taback
   - Arturo Fuente, MS
   - Tianyi Pan, PhD
-# The landing page for the module: it links to the slides (the PDFs in
-# slides/) and to
-# the lesson pages (tutor.qmd, self_guided.qmd). It is part of the website set up in _quarto.yml:
-# render the whole site with `quarto render` (Quarto 1.4.554 or later). The slides are
-# regression-theory-and-practice.pdf (from ../Documentation/combined-slides) and
-# regression-in-practice.pdf (from ../Documentation/lecture-slides); if you
-# update a deck there, copy its new PDF into slides/. Every link opens in a
-# new tab ({target="_blank"}), so this page and any page a student is working
-# on stay open.
+# The landing page for the module: it links to the slides and to the lesson
+# page (tutor.qmd). It is part of the website set up in _quarto.yml:
+# render the whole site with `quarto render` (Quarto 1.4.554 or later). The slides
+# are HTML (revealjs) decks, slides/regression-theory-and-practice.qmd and
+# slides/regression-in-practice.qmd, rendered with the site. Each has a PDF
+# version in slides/, linked for printing; if you update a deck, update its
+# PDF too. The module's pages open
+# in the same tab, like the navigation bar's links; the HTML slides open in
+# one tab named "slides" ({target="slides"}) that every slide link reuses;
+# the PDFs, the codebook (kept open while working) and outside sites open
+# in a new tab ({target="_blank"}).
 resources:
   - slides/*.pdf
 ---
@@ -61,32 +63,27 @@ statistical decisions are yours.
 
 ## Step 1: Review the slides and read Working with an LLM
 
-Before the lesson, read one of these two slide decks (PDF). Both use the same
+Before the lesson, read one of these two slide decks. Both use the same
 Labour Force Survey example and follow the steps you'll take in the lesson.
+Use the arrow keys or the on-screen arrows to move through
+a deck; each also has a PDF version for printing.
 
-- **[Linear regression: theory and practice](slides/regression-theory-and-practice.pdf){target="_blank"}**
-  (19 slides): reviews the theory of linear regression while working through
+- **[Linear regression: theory and practice](slides/regression-theory-and-practice.html){target="slides"}**
+  ([PDF](slides/regression-theory-and-practice.pdf){target="_blank"}, 19 slides): reviews the theory of linear regression while working through
   the Labour Force Survey example. Recommended if you've taken a statistics
   course, or want to understand the theory behind linear regression.
-- **[Linear regression in practice](slides/regression-in-practice.pdf){target="_blank"}**
-  (13 slides): a more applied take on the same example, focused on fitting,
+- **[Linear regression in practice](slides/regression-in-practice.html){target="slides"}**
+  ([PDF](slides/regression-in-practice.pdf){target="_blank"}, 13 slides): a more applied take on the same example, focused on fitting,
   checking and interpreting a regression in R. A good choice if you're new
   to statistics or mainly want to apply regression.
 
-Then read **[Working with an LLM](working_with_llm.qmd){target="_blank"}**
+Then read **[Working with an LLM](working_with_llm.qmd)**
 (a five-minute read): the kinds of mistakes an LLM makes in a statistical
 analysis, which decisions are yours, and how to check its work.
 
 The **[codebook](codebook.qmd){target="_blank"}** says what each variable in
 the Labour Force Survey data means. Keep it open while you work.
 
-```{=html}
-<style>
-  /* The two lesson choices side by side, stacked on narrow screens */
-  .lesson-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-                    gap: 1rem; margin-bottom: 1rem; }
-</style>
-```
 
 ## Step 2: Try the warm-up
 
@@ -96,46 +93,26 @@ points you to the slide that helps, without giving you the answer. You revise
 your answer and then see a model answer. It takes about 20 to 30 minutes, and
 there's no grade.
 
-[Start the warm-up](warmup.qmd){.btn .btn-primary target="_blank"}
+[Start the warm-up](warmup.qmd){.btn .btn-primary}
 
 ## Step 3: Do the lesson
 
 The lesson runs R in your browser, so there's nothing to install. You load the
 data, then work through an analysis with the LLM in a chat panel beside the
-page. Choose how you'd like the LLM to help:
+page. The LLM guides you step by step through a regression analysis and asks
+you questions along the way to check your understanding. You can also ask it
+anything about the data, the R code or the results.
 
-:::: {.lesson-choices}
-::: {.card}
-::: {.card-body}
-#### LLM-guided {.card-title}
+[Start the lesson](tutor.qmd){.btn .btn-primary}
 
-The LLM guides you step by step through a regression analysis and asks you
-questions along the way to check your understanding. **The best place to
-start.**
-
-[Start the LLM-guided lesson](tutor.qmd){.btn .btn-primary target="_blank"}
-:::
-:::
-::: {.card}
-::: {.card-body}
-#### Independent {.card-title}
-
-You lead the analysis, and the LLM gives quick help with the data and R code
-when you ask. You decide what to do next.
-
-[Start the Independent lesson](self_guided.qmd){.btn .btn-outline-primary target="_blank"}
-:::
-:::
-::::
-
-On either page, **Summarize** downloads a short report on your session, with
+On the lesson page, **Summarize** downloads a short report on your session, with
 concepts to work on and suggestions for what to do next.
 
 Before you start:
 
 - GenAI can make mistakes. Run the code, read the output, and check that the
   answer makes sense.
-- Each chat has a length limit. When an LLM-guided chat is nearly full, the
+- Each chat has a length limit. When a chat is nearly full, the
   LLM gives you a recap you can paste into a new chat, and once it's full a
   summary of your session downloads automatically.
 - Chats are saved anonymously to help improve this module. Please don't
@@ -148,7 +125,7 @@ statistical mistake of the kind the slides warn about, and find the mistake.
 Then see what a general AI assistant does with a vague prompt, and how a
 specific prompt changes the answer.
 
-[Spot the AI's mistake](mistakes.qmd){.btn .btn-primary target="_blank"}
+[Spot the AI's mistake](mistakes.qmd){.btn .btn-primary}
 
 ---
 

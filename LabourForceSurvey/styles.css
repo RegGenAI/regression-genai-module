@@ -1,0 +1,6 @@
+/* Site-wide styles. */
+
+/* The webR extension adds a "webR Code Links" box (View / Download R
+   History) to the margin of every page with an R cell. Students don't
+   need it (the code is in the cells), so it's hidden everywhere. */
+.quarto-code-links { display: none !important; }

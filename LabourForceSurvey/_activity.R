@@ -18,17 +18,19 @@ escape_dollars <- function(text) {
 }
 
 # "theory and practice deck, slides 1, 3; in practice deck, slide 2", each
-# number a link that opens the PDF at that slide. `slides` is an item's
+# number a link that opens the HTML deck at that slide, in the one tab named
+# "slides" that every slide link on the site reuses. `slides` is an item's
 # slides: field, {theory: [...], practice: [...]}.
 slide_links <- function(slides) {
   decks <- c(theory = "theory and practice", practice = "in practice")
-  pdfs <- c(theory = "slides/regression-theory-and-practice.pdf",
-            practice = "slides/regression-in-practice.pdf")
+  decks_html <- c(theory = "slides/regression-theory-and-practice.html",
+                  practice = "slides/regression-in-practice.html")
   parts <- vapply(names(decks), function(d) {
     n <- unlist(slides[[d]])
     if (!length(n)) return(NA_character_)
-    # Slide n is page n + 1 of the PDF (page 1 is the title page)
-    links <- sprintf("[%d](%s#page=%d){target=\"_blank\"}", n, pdfs[[d]], n + 1)
+    # Slide n is at #/n in the revealjs deck (#/0 is the title slide), as in
+    # the PDF, where it is page n + 1
+    links <- sprintf("[%d](%s#/%d){target=\"slides\"}", n, decks_html[[d]], n)
     sprintf("%s deck, slide%s %s", decks[[d]], if (length(n) > 1) "s" else "",
             paste(links, collapse = ", "))
   }, "")

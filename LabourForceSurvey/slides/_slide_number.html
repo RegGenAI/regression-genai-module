@@ -1,0 +1,14 @@
+<script>
+  // Number the slides as the PDF decks do: no number on the title slide, then
+  // "1/19" on the first slide after it. The tutor and the activity pages
+  // refer to slides by these numbers.
+  window.addEventListener("load", () => {
+    if (!window.Reveal) return;
+    Reveal.configure({
+      slideNumber: (slide) => {
+        const h = Reveal.getIndices(slide).h;
+        return h === 0 ? ["", "", ""] : [h, "/", Reveal.getTotalSlides() - 1];
+      }
+    });
+  });
+</script>
